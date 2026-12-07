@@ -51,9 +51,12 @@ _HELPERS_TERM = r'''
         foreach (ConstructorInfo c in fdType.GetConstructors())
         {
             ParameterInfo[] ps = c.GetParameters();
-            if (ps.Length == 4 && ps[1].ParameterType.Name == "FunctionCategory" && ps[2].ParameterType == typeof(short)) ctor = c;
+            // EPLAN 2.9 uses Function.Enums.Category ("Category"); 2022+ uses FunctionCategory.
+            if (ps.Length == 4
+                && (ps[1].ParameterType.Name == "FunctionCategory" || ps[1].ParameterType.Name == "Category")
+                && ps[2].ParameterType == typeof(short)) ctor = c;
         }
-        if (ctor == null) throw new Exception("FunctionDefinition has no (Project, FunctionCategory, short, short) ctor.");
+        if (ctor == null) throw new Exception("FunctionDefinition has no (Project, FunctionCategory|Category, short, short) ctor.");
         object cat = Enum.Parse(ctor.GetParameters()[1].ParameterType, category);
         return ctor.Invoke(new object[] { project, cat, group, id });
     }
@@ -149,7 +152,7 @@ def live_terminal_strips(contains: str = None, timeout_seconds: float = 120.0) -
 ''' + _strip_dict_cs() + '''
                     defs[name] = d;
                 }
-                else if (tn == "Terminal" && (PropText(fn, "FunctionCategory") ?? "") == "Terminal")
+                else if (tn == "Terminal" && (PropText(fn, "FunctionCategory") ?? PropText(fn, "Category") ?? "") == "Terminal")
                 {
                     // PLC connection points are EObjects.Terminal too, with
                     // category PLCTerminal: they are not strip terminals.
@@ -245,7 +248,7 @@ def live_set_terminal_strip_definition(strip: str, text: str = None, part: str =
                 if (fn == null) continue;
                 string tn = fn.GetType().Name;
                 string name = PropText(fn, "Name") ?? "";
-                if (tn == "Terminal" && (PropText(fn, "FunctionCategory") ?? "") == "Terminal") { string s = StripOf(name); if (!stripNames.Contains(s)) stripNames.Add(s); }
+                if (tn == "Terminal" && (PropText(fn, "FunctionCategory") ?? PropText(fn, "Category") ?? "") == "Terminal") { string s = StripOf(name); if (!stripNames.Contains(s)) stripNames.Add(s); }
                 else if (tn == "TerminalStrip" && (name == wanted || ShortTag(name) == wanted)) existing = fn;
             }
             string full = wanted;

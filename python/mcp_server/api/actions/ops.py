@@ -98,29 +98,203 @@ using System.Text.RegularExpressions;
 using System.Reflection;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using Eplan.EplApi.Base;
 using Eplan.EplApi.Scripting;
-using Newtonsoft.Json.Linq;
 
 public class '''
 
 
 _OPS_HELPERS = r'''
-    // ---- request access ----------------------------------------------------
-    static bool Has(JObject o, string k)
+    // ---- self-contained C# 5 JSON parser (no Newtonsoft Linq dependency) ---
+    // EPLAN 2.9's script compiler does not reference Newtonsoft and rejects
+    // #r directives (CS1024/CS1025). Parsing into plain CLR containers
+    // (Dictionary<string, object> / List<object>) uses only mscorlib types and
+    // compiles identically across EPLAN 2.9 through 2027.
+    static object JsonParse(string text)
     {
-        if (o == null) return false;
-        JToken t;
-        return o.TryGetValue(k, out t) && t.Type != JTokenType.Null;
+        int p = 0;
+        object val = JsonVal(text, ref p);
+        JsonWs(text, ref p);
+        if (p != text.Length) throw new Exception("Trailing data in JSON at index " + p + ".");
+        return val;
     }
-    static string S(JObject o, string k, string def) { return Has(o, k) ? (string)o[k] : def; }
-    static double D(JObject o, string k, double def) { return Has(o, k) ? (double)o[k] : def; }
-    static int I(JObject o, string k, int def) { return Has(o, k) ? (int)o[k] : def; }
-    static bool B(JObject o, string k, bool def) { return Has(o, k) ? (bool)o[k] : def; }
-    static string Req(JObject o, string k)
+
+    static void JsonWs(string s, ref int p)
+    {
+        while (p < s.Length)
+        {
+            char c = s[p];
+            if (c == ' ' || c == '\t' || c == '\r' || c == '\n') p++;
+            else break;
+        }
+    }
+
+    static object JsonVal(string s, ref int p)
+    {
+        JsonWs(s, ref p);
+        if (p >= s.Length) throw new Exception("Unexpected end of JSON.");
+        char c = s[p];
+        if (c == '{') return JsonObj(s, ref p);
+        if (c == '[') return JsonArr(s, ref p);
+        if (c == '"') return JsonStr(s, ref p);
+        if (c == 't')
+        {
+            if (p + 4 <= s.Length && s.Substring(p, 4) == "true") { p += 4; return true; }
+            throw new Exception("Invalid JSON token at index " + p + ".");
+        }
+        if (c == 'f')
+        {
+            if (p + 5 <= s.Length && s.Substring(p, 5) == "false") { p += 5; return false; }
+            throw new Exception("Invalid JSON token at index " + p + ".");
+        }
+        if (c == 'n')
+        {
+            if (p + 4 <= s.Length && s.Substring(p, 4) == "null") { p += 4; return null; }
+            throw new Exception("Invalid JSON token at index " + p + ".");
+        }
+        if (c == '-' || (c >= '0' && c <= '9')) return JsonNum(s, ref p);
+        throw new Exception("Unexpected JSON character '" + c + "' at index " + p + ".");
+    }
+
+    static Dictionary<string, object> JsonObj(string s, ref int p)
+    {
+        p++; // '{'
+        Dictionary<string, object> d = new Dictionary<string, object>();
+        JsonWs(s, ref p);
+        if (p < s.Length && s[p] == '}') { p++; return d; }
+        while (true)
+        {
+            JsonWs(s, ref p);
+            if (p >= s.Length || s[p] != '"') throw new Exception("Expected JSON key at index " + p + ".");
+            string key = JsonStr(s, ref p);
+            JsonWs(s, ref p);
+            if (p >= s.Length || s[p] != ':') throw new Exception("Expected ':' in JSON object at index " + p + ".");
+            p++;
+            d[key] = JsonVal(s, ref p);
+            JsonWs(s, ref p);
+            if (p >= s.Length) throw new Exception("Unterminated JSON object.");
+            if (s[p] == '}') { p++; return d; }
+            if (s[p] != ',') throw new Exception("Expected ',' or '}' in JSON object at index " + p + ".");
+            p++;
+        }
+    }
+
+    static List<object> JsonArr(string s, ref int p)
+    {
+        p++; // '['
+        List<object> list = new List<object>();
+        JsonWs(s, ref p);
+        if (p < s.Length && s[p] == ']') { p++; return list; }
+        while (true)
+        {
+            list.Add(JsonVal(s, ref p));
+            JsonWs(s, ref p);
+            if (p >= s.Length) throw new Exception("Unterminated JSON array.");
+            if (s[p] == ']') { p++; return list; }
+            if (s[p] != ',') throw new Exception("Expected ',' or ']' in JSON array at index " + p + ".");
+            p++;
+        }
+    }
+
+    static string JsonStr(string s, ref int p)
+    {
+        p++; // '"'
+        StringBuilder sb = new StringBuilder();
+        while (p < s.Length)
+        {
+            char c = s[p++];
+            if (c == '"') return sb.ToString();
+            if (c == '\\')
+            {
+                if (p >= s.Length) throw new Exception("Unterminated JSON string escape.");
+                char e = s[p++];
+                switch (e)
+                {
+                    case '"': sb.Append('"'); break;
+                    case '\\': sb.Append('\\'); break;
+                    case '/': sb.Append('/'); break;
+                    case 'b': sb.Append('\b'); break;
+                    case 'f': sb.Append('\f'); break;
+                    case 'n': sb.Append('\n'); break;
+                    case 'r': sb.Append('\r'); break;
+                    case 't': sb.Append('\t'); break;
+                    case 'u':
+                        if (p + 4 > s.Length) throw new Exception("Truncated \\u escape in JSON string.");
+                        sb.Append((char)int.Parse(s.Substring(p, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture));
+                        p += 4;
+                        break;
+                    default: throw new Exception("Invalid JSON escape '\\" + e + "'.");
+                }
+            }
+            else sb.Append(c);
+        }
+        throw new Exception("Unterminated JSON string.");
+    }
+
+    static double JsonNum(string s, ref int p)
+    {
+        int start = p;
+        if (s[p] == '-') p++;
+        while (p < s.Length && s[p] >= '0' && s[p] <= '9') p++;
+        if (p < s.Length && s[p] == '.')
+        {
+            p++;
+            while (p < s.Length && s[p] >= '0' && s[p] <= '9') p++;
+        }
+        if (p < s.Length && (s[p] == 'e' || s[p] == 'E'))
+        {
+            p++;
+            if (p < s.Length && (s[p] == '+' || s[p] == '-')) p++;
+            while (p < s.Length && s[p] >= '0' && s[p] <= '9') p++;
+        }
+        return double.Parse(s.Substring(start, p - start), NumberStyles.Float, CultureInfo.InvariantCulture);
+    }
+
+    // ---- request access ----------------------------------------------------
+    static bool Has(Dictionary<string, object> o, string k)
+    {
+        object v;
+        return o != null && o.TryGetValue(k, out v) && v != null;
+    }
+    static string S(Dictionary<string, object> o, string k, string def)
+    {
+        object v;
+        if (o == null || !o.TryGetValue(k, out v) || v == null) return def;
+        return Convert.ToString(v, CultureInfo.InvariantCulture);
+    }
+    static double D(Dictionary<string, object> o, string k, double def)
+    {
+        object v;
+        if (o == null || !o.TryGetValue(k, out v) || v == null) return def;
+        return Convert.ToDouble(v, CultureInfo.InvariantCulture);
+    }
+    static int I(Dictionary<string, object> o, string k, int def)
+    {
+        object v;
+        if (o == null || !o.TryGetValue(k, out v) || v == null) return def;
+        return Convert.ToInt32(v, CultureInfo.InvariantCulture);
+    }
+    static bool B(Dictionary<string, object> o, string k, bool def)
+    {
+        object v;
+        if (o == null || !o.TryGetValue(k, out v) || v == null) return def;
+        return Convert.ToBoolean(v, CultureInfo.InvariantCulture);
+    }
+    static Dictionary<string, object> Obj(Dictionary<string, object> o, string k)
+    {
+        object v;
+        return (o != null && o.TryGetValue(k, out v)) ? v as Dictionary<string, object> : null;
+    }
+    static List<object> Arr(Dictionary<string, object> o, string k)
+    {
+        object v;
+        return (o != null && o.TryGetValue(k, out v)) ? v as List<object> : null;
+    }
+    static string Req(Dictionary<string, object> o, string k)
     {
         if (!Has(o, k)) throw new Exception("Missing argument '" + k + "'.");
-        return (string)o[k];
+        return S(o, k, "");
     }
 
     static readonly Regex HANDLE_RE = new Regex(@"^\d+/\d+/\d+/\d+$");
@@ -323,14 +497,15 @@ _OPS_HELPERS = r'''
         r["part"] = part;
     }
 
-    static void SetProps(object fn, JObject props, Dictionary<string, object> r)
+    static void SetProps(object fn, Dictionary<string, object> props, Dictionary<string, object> r)
     {
+        if (props == null) return;
         object plist = RequireReadable(fn.GetType(), "Properties").GetValue(fn, null);
         Dictionary<string, object> set = new Dictionary<string, object>();
-        foreach (JProperty p in props.Properties())
+        foreach (KeyValuePair<string, object> p in props)
         {
-            string name = p.Name;
-            string val = p.Value.Type == JTokenType.Null ? "" : (string)p.Value;
+            string name = p.Key;
+            string val = p.Value == null ? "" : Convert.ToString(p.Value, CultureInfo.InvariantCulture);
             int idx = -1;
             int b = name.IndexOf('[');
             if (b > 0 && name.EndsWith("]"))
@@ -338,7 +513,7 @@ _OPS_HELPERS = r'''
                 idx = int.Parse(name.Substring(b + 1, name.Length - b - 2));
                 name = name.Substring(0, b);
             }
-            if (idx < 0) { set[p.Name] = SetLiveProp(plist, name, val); continue; }
+            if (idx < 0) { set[p.Key] = SetLiveProp(plist, name, val); continue; }
             // "NAME[i]" addresses one slot of a property declared both plain
             // and indexed (FUNC_CONNECTIONDESIGNATION): the indexed getter
             // returns a PropertyValue whose Set(string) writes through.
@@ -349,12 +524,12 @@ _OPS_HELPERS = r'''
             MethodInfo setter = pv.GetType().GetMethod("Set", new Type[] { typeof(string) });
             if (setter == null) throw new Exception("Indexed " + name + " has no Set(string).");
             Call(setter, pv, new object[] { val });
-            set[p.Name] = "indexed Set(string)";
+            set[p.Key] = "indexed Set(string)";
         }
         r["properties"] = set;
     }
 
-    static void SetFunctionDefinition(object project, object fn, JObject fd, Dictionary<string, object> r)
+    static void SetFunctionDefinition(object project, object fn, Dictionary<string, object> fd, Dictionary<string, object> r)
     {
         string category = S(fd, "category", "PLCTerminal");
         int group = I(fd, "group", 0), id = I(fd, "id", 0);
@@ -363,11 +538,14 @@ _OPS_HELPERS = r'''
         foreach (ConstructorInfo c in fdType.GetConstructors())
         {
             ParameterInfo[] ps = c.GetParameters();
-            if (ps.Length == 4 && ps[1].ParameterType.Name == "FunctionCategory" && ps[2].ParameterType == typeof(short))
+            // EPLAN 2.9 uses Function.Enums.Category ("Category"); 2022+ uses Enums.FunctionCategory ("FunctionCategory").
+            if (ps.Length == 4
+                && (ps[1].ParameterType.Name == "FunctionCategory" || ps[1].ParameterType.Name == "Category")
+                && ps[2].ParameterType == typeof(short))
                 ctor = c;
         }
         if (ctor == null)
-            throw new Exception("FunctionDefinition has no (Project, FunctionCategory, short, short) ctor. " +
+            throw new Exception("FunctionDefinition has no (Project, FunctionCategory|Category, short, short) ctor. " +
                 MemberList(fdType, true));
         object cat = Enum.Parse(ctor.GetParameters()[1].ParameterType, category);
         object def = ctor.Invoke(new object[] { project, cat, (short)group, (short)id });
@@ -375,13 +553,13 @@ _OPS_HELPERS = r'''
         r["functionDefinition"] = category + " " + group + "/" + id;
     }
 
-    static void Finish(object project, object page, object fn, JObject a, Dictionary<string, object> r)
+    static void Finish(object project, object page, object fn, Dictionary<string, object> a, Dictionary<string, object> r)
     {
         Lock(fn);   // a fresh PotentialDefinition refuses property writes until locked
-        if (Has(a, "functionDefinition")) SetFunctionDefinition(project, fn, (JObject)a["functionDefinition"], r);
+        if (Has(a, "functionDefinition")) SetFunctionDefinition(project, fn, Obj(a, "functionDefinition"), r);
         if (Has(a, "tag")) SetTag(page, fn, Req(a, "tag"), S(a, "visibleName", null), B(a, "allowMerge", false), r);
         if (Has(a, "part")) AddPart(fn, Req(a, "part"), r);
-        if (Has(a, "properties")) SetProps(fn, (JObject)a["properties"], r);
+        if (Has(a, "properties")) SetProps(fn, Obj(a, "properties"), r);
     }
 
     // ---- symbols -----------------------------------------------------------
@@ -413,7 +591,7 @@ _OPS_HELPERS = r'''
     }
 
     // ---- ops ---------------------------------------------------------------
-    static void OpPlace(object project, object page, JObject a, Dictionary<string, object> r)
+    static void OpPlace(object project, object page, Dictionary<string, object> a, Dictionary<string, object> r)
     {
         string lib = Req(a, "library"), sym = Req(a, "symbol");
         int v = I(a, "variant", 0);
@@ -462,7 +640,7 @@ _OPS_HELPERS = r'''
         r["placed"] = DumpPlacement(fn, true);
     }
 
-    static void OpRect(object project, object page, JObject a, Dictionary<string, object> r)
+    static void OpRect(object project, object page, Dictionary<string, object> a, Dictionary<string, object> r)
     {
         string lib = S(a, "library", "SPECIAL"), sym = S(a, "symbol", "PANP");
         double x = D(a, "x", 0), y = D(a, "y", 0), w = D(a, "width", 0), h = D(a, "height", 0);
@@ -539,7 +717,7 @@ _OPS_HELPERS = r'''
         }
     }
 
-    static void OpMacro(object project, object page, JObject a, Dictionary<string, object> r)
+    static void OpMacro(object project, object page, Dictionary<string, object> a, Dictionary<string, object> r)
     {
         string file = Req(a, "file");
         if (!File.Exists(file)) throw new Exception("Macro file not found: " + file);
@@ -607,7 +785,7 @@ _OPS_HELPERS = r'''
         if (bb != null) { r["bbox"] = bb; r["size"] = new double[] { bb[2] - bb[0], bb[3] - bb[1] }; }
     }
 
-    static void OpUpdate(object project, object page, JObject a, Dictionary<string, string> labels, Dictionary<string, object> r)
+    static void OpUpdate(object project, object page, Dictionary<string, object> a, Dictionary<string, string> labels, Dictionary<string, object> r)
     {
         object fn = Resolve(page, Req(a, "ref"), labels);
         Lock(fn);
@@ -616,7 +794,7 @@ _OPS_HELPERS = r'''
         r["placed"] = DumpPlacement(fn, false);
     }
 
-    static void OpMove(object page, JObject a, Dictionary<string, string> labels, Dictionary<string, object> r)
+    static void OpMove(object page, Dictionary<string, object> a, Dictionary<string, string> labels, Dictionary<string, object> r)
     {
         object o = Resolve(page, Req(a, "ref"), labels);
         LockDeep(o);
@@ -626,11 +804,15 @@ _OPS_HELPERS = r'''
         r["placed"] = DumpPlacement(o, false);
     }
 
-    static void OpRemove(object page, JObject a, Dictionary<string, string> labels, Dictionary<string, object> r)
+    static void OpRemove(object page, Dictionary<string, object> a, Dictionary<string, string> labels, Dictionary<string, object> r)
     {
         List<string> refs = new List<string>();
         if (Has(a, "ref")) refs.Add(Req(a, "ref"));
-        if (Has(a, "refs")) foreach (JToken t in (JArray)a["refs"]) refs.Add((string)t);
+        if (Has(a, "refs"))
+        {
+            List<object> rl = Arr(a, "refs");
+            if (rl != null) foreach (object t in rl) refs.Add(Convert.ToString(t, CultureInfo.InvariantCulture));
+        }
         if (refs.Count == 0) throw new Exception("'ref' or 'refs' is required.");
         List<object> targets = new List<object>();
         foreach (string rf in refs) targets.Add(Resolve(page, rf, labels));
@@ -638,7 +820,7 @@ _OPS_HELPERS = r'''
         r["removed"] = targets.Count;
     }
 
-    static void OpDimension(object page, JObject a, Dictionary<string, object> r)
+    static void OpDimension(object page, Dictionary<string, object> a, Dictionary<string, object> r)
     {
         Type dt = FindType("Eplan.EplApi.DataModel.Graphics.DimensionItem");
         MethodInfo create = null;
@@ -655,7 +837,7 @@ _OPS_HELPERS = r'''
         r["text"] = PropText(d, "DimensionText");
     }
 
-    static void OpLine(object page, JObject a, Dictionary<string, object> r)
+    static void OpLine(object page, Dictionary<string, object> a, Dictionary<string, object> r)
     {
         double ax = D(a, "x1", 0), ay = D(a, "y1", 0), bx = D(a, "x2", 0), by = D(a, "y2", 0);
         if (Math.Abs(ax - bx) > 1e-6 && Math.Abs(ay - by) > 1e-6)
@@ -671,7 +853,7 @@ _OPS_HELPERS = r'''
         r["handle"] = Handle(dcl);
     }
 
-    static void OpText(object page, JObject a, Dictionary<string, object> r)
+    static void OpText(object page, Dictionary<string, object> a, Dictionary<string, object> r)
     {
         // Free text (Graphics.Text): the notes, titles and labels a page
         // carries that belong to no device. Verified on 2026.0.3: the
@@ -706,13 +888,13 @@ _OPS_HELPERS = r'''
             catch (Exception) { throw new Exception("Unknown justification '" + S(a, "justification", "") + "'. Valid: " + string.Join(", ", Enum.GetNames(j.PropertyType))); }
         }
         if (Has(a, "layer")) { PropertyInfo lp = GetWritable(tt, "Layer"); if (lp != null) { object lay = Enum.Parse(lp.PropertyType, S(a, "layer", ""), true); lp.SetValue(t, lay, null); } }
-        if (Has(a, "properties")) SetProps(t, (JObject)a["properties"], r);
+        if (Has(a, "properties")) SetProps(t, Obj(a, "properties"), r);
         r["handle"] = Handle(t);
         try { r["text"] = Call(RequireMethod(tt, "GetDisplayString", new string[] { }, false), t, null); } catch { }
         r["height"] = PropText(t, "Height");
     }
 
-    static void OpFind(object page, JObject a, Dictionary<string, object> r)
+    static void OpFind(object page, Dictionary<string, object> a, Dictionary<string, object> r)
     {
         string name = S(a, "name", null), contains = S(a, "contains", null), type = S(a, "type", null);
         int limit = I(a, "limit", 200);
@@ -758,14 +940,14 @@ _OPS_HELPERS = r'''
         r["items"] = items;
     }
 
-    static void OpRead(object page, JObject a, Dictionary<string, string> labels, Dictionary<string, object> r)
+    static void OpRead(object page, Dictionary<string, object> a, Dictionary<string, string> labels, Dictionary<string, object> r)
     {
         object o = Resolve(page, Req(a, "ref"), labels);
         r["handle"] = Handle(o);
         r["placed"] = DumpPlacement(o, B(a, "pins", true));
     }
 
-    static void Dispatch(object project, object page, string kind, JObject a,
+    static void Dispatch(object project, object page, string kind, Dictionary<string, object> a,
                          Dictionary<string, string> labels, Dictionary<string, object> r)
     {
         switch (kind)
@@ -794,7 +976,7 @@ _OPS_HELPERS = r'''
         object lockStep = null;
         try
         {
-            JObject req = JObject.Parse(File.ReadAllText(opsPath));
+            Dictionary<string, object> req = (Dictionary<string, object>)JsonParse(File.ReadAllText(opsPath, Encoding.UTF8));
             lsType = FindType("Eplan.EplApi.DataModel.LockingStep");
             lockStep = Activator.CreateInstance(lsType);
             object project = ResolveProject(S(req, "project", ""));
@@ -805,14 +987,14 @@ _OPS_HELPERS = r'''
             results["page"] = PropText(page, "Name");
             if (B(req, "write", true)) { Lock(project); Lock(page); }
 
-            JArray ops = (JArray)req["ops"];
+            List<object> ops = Arr(req, "ops") ?? new List<object>();
             bool stop = B(req, "stopOnError", true);
             Dictionary<string, string> labels = new Dictionary<string, string>();
             List<object> outs = new List<object>();
             int failed = 0;
             for (int i = 0; i < ops.Count; i++)
             {
-                JObject op = (JObject)ops[i];
+                Dictionary<string, object> op = (Dictionary<string, object>)ops[i];
                 string kind = S(op, "op", "");
                 string label = S(op, "label", null);
                 Dictionary<string, object> r = new Dictionary<string, object>();
@@ -844,7 +1026,8 @@ _OPS_HELPERS = r'''
                 if (Has(req, "types"))
                 {
                     List<string> tl = new List<string>();
-                    foreach (JToken t in (JArray)req["types"]) tl.Add((string)t);
+                    List<object> rawTypes = Arr(req, "types");
+                    if (rawTypes != null) foreach (object t in rawTypes) tl.Add(Convert.ToString(t, CultureInfo.InvariantCulture));
                     types = tl.ToArray();
                 }
                 Dictionary<string, object> after = ReadPage(page, I(req, "limit", 1000), B(req, "pins", false), types);

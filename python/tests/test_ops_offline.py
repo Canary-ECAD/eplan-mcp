@@ -293,3 +293,55 @@ def test_a_batch_blocked_by_a_dialog_keeps_the_typed_failure(one_shot, monkeypat
     assert out["success"] is False
     assert out["errorType"] == "EplanBlockedByDialog"
     assert out["next_step"] and out["dialogs"]
+
+
+# ---------------------------------------------------------------------------
+# EPLAN 2.9 compatibility (issue #92)
+# ---------------------------------------------------------------------------
+
+def test_interpreter_and_live_batch_compile_without_newtonsoft_on_29(one_shot, monkeypatch):
+    """Issue #92: live_batch / live_place_device must have no Newtonsoft.Json
+    references after prepare_script for EPLAN 2.9."""
+    from cs_json import prepare_script
+
+    monkeypatch.delenv("EPLAN_MCP_JSON_MODE", raising=False)
+
+    # 1. live_place_device
+    out_dev = ops.live_place_device(
+        "=+CE/0", "IEC_symbol", "K1", 80, 200,
+        tag="=+CE-K1", part="SIE.3RT2", properties={"FUNC_TEXT": "Main"},
+    )
+    assert out_dev["success"] is True
+    prepared_dev = prepare_script(one_shot["script"], "2.9")
+    assert "Newtonsoft.Json" not in prepared_dev
+    assert "JObject" not in prepared_dev
+    assert "JArray" not in prepared_dev
+    assert "JToken" not in prepared_dev
+    assert "JProperty" not in prepared_dev
+    assert "JsonParse(" in prepared_dev
+    assert "_McpJson(results)" in prepared_dev
+    assert "?." not in prepared_dev
+
+    # 2. live_batch with explicit portable mode
+    monkeypatch.setenv("EPLAN_MCP_JSON_MODE", "portable")
+    out_batch = ops.live_batch("=+CE/0", [
+        {"op": "place", "library": "SPECIAL", "symbol": "PLCCP", "x": 80, "y": 172,
+         "functionDefinition": {"category": "PLCTerminal", "group": 1, "id": 2}},
+    ])
+    assert out_batch["success"] is True
+    prepared_batch = prepare_script(one_shot["script"], "2.9.4")
+    assert "Newtonsoft.Json" not in prepared_batch
+    assert "_McpJson(results)" in prepared_batch
+
+
+def test_function_category_supports_29_category_and_2022_function_category():
+    """EPLAN 2.9 uses Function.Enums.Category ('Category'); 2022+ uses FunctionCategory."""
+    from api.actions import terminals_live
+
+    cs_ops = ops._interpreter_source("McpOps_cat")
+    assert 'ParameterType.Name == "FunctionCategory"' in cs_ops
+    assert 'ParameterType.Name == "Category"' in cs_ops
+
+    assert 'ParameterType.Name == "FunctionCategory"' in terminals_live._HELPERS_TERM
+    assert 'ParameterType.Name == "Category"' in terminals_live._HELPERS_TERM
+

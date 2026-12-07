@@ -51,3 +51,15 @@ def test_unrecognized_serialize_shape_fails_before_running(monkeypatch):
                             "GetResults()")
     with pytest.raises(ValueError, match="Unsupported"):
         prepare_script(source)
+
+
+def test_portable_mode_rejects_lingering_newtonsoft_linq(monkeypatch):
+    monkeypatch.setenv("EPLAN_MCP_JSON_MODE", "portable")
+    source = "using Newtonsoft.Json.Linq;\n" + SCRIPT
+    with pytest.raises(ValueError, match="Unsupported Newtonsoft.Json reference"):
+        prepare_script(source, "2.9")
+
+    only_linq = "using Newtonsoft.Json.Linq;\npublic class Probe { public void Run() { JObject.Parse(\"{}\"); } }\n"
+    with pytest.raises(ValueError, match="Unsupported Newtonsoft.Json reference"):
+        prepare_script(only_linq, "2.9")
+

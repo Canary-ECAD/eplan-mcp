@@ -93,11 +93,17 @@ def json_mode(target_version=None):
 
 def prepare_script(source, target_version=None):
     """Replace generated Newtonsoft result writes when portable mode is on."""
-    if json_mode(target_version) == "newtonsoft" or "Newtonsoft.Json.JsonConvert.SerializeObject" not in source:
+    if json_mode(target_version) == "newtonsoft":
+        return source
+    if "Newtonsoft.Json.JsonConvert.SerializeObject" not in source:
+        if "Newtonsoft.Json" in source:
+            raise ValueError("Unsupported Newtonsoft.Json reference in generated script")
         return source
     converted, count = _SERIALIZE.subn(r"_McpJson(\1)", source)
     if not count or "Newtonsoft.Json.JsonConvert.SerializeObject" in converted:
         raise ValueError("Unsupported Newtonsoft.Json.SerializeObject call in generated script")
+    if "Newtonsoft.Json" in converted:
+        raise ValueError("Unsupported Newtonsoft.Json reference in generated script")
     match = _CLASS.search(converted)
     if not match:
         raise ValueError("Cannot insert portable JSON writer: no C# class found")
