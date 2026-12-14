@@ -11,7 +11,9 @@ the action-catalog tier) plus three meta-tools defined here:
 
     eplan_tools_search(query, limit)   find hidden tools by name / docstring
     eplan_tools_describe(names)        full docstring + parameters for a few
-    eplan_tools_call(name, arguments)  invoke one by name
+    eplan_tools_call(name, arguments, acknowledge_risks)
+                                       invoke one by name, explicitly
+                                       acknowledging its classified risks
 
 Everything else stays reachable but stops being paid for on every turn.
 
@@ -22,8 +24,11 @@ Design notes:
   Late binding keeps monkeypatching and reloaded extension modules honest.
 - Nothing here imports EPLAN, pythonnet or `server` (server imports this).
   Building and searching the index works with EPLAN closed.
-- search() returns parameter NAMES only. Returning full schemas would rebuild
-  the exact problem discovery mode exists to remove.
+- search() returns parameter NAMES only, plus title/annotations/EPLAN facts
+  and the risk tokens eplan_tools_call requires. Returning full schemas in
+  search would rebuild the exact problem discovery mode exists to remove;
+  describe() returns the strengthened input schema and shared output schema
+  for the few tools asked about.
 """
 
 import difflib
@@ -33,10 +38,16 @@ from typing import List, Union
 
 from pydantic import ValidationError
 
-try:
-    from mcp.server.fastmcp.utilities.func_metadata import func_metadata
-except ImportError:  # pragma: no cover - depends on the installed mcp package
-    func_metadata = None
+from mcp.server.mcpserver.utilities.func_metadata import func_metadata
+
+from tool_annotations import META_KEY, annotate, annotations_to_dict, risk_acknowledgements
+from tool_contract import (
+    OUTPUT_SCHEMA,
+    normalize_result,
+    strict_arg_model,
+    strengthened_function,
+    validate_exclusive_arguments,
+)
 
 __all__ = ["ToolRegistry", "make_meta_tools", "META_TOOL_NAMES"]
 
@@ -98,7 +109,7 @@ def _param_records(sig):
         required = p.default is inspect.Parameter.empty
         annotation = ""
         if p.annotation is not inspect.Parameter.empty:
-            annotation = getattr(p.annotation, "__name__", None) or str(p.annotation)
+            annotation = str(p.annotation)
         out.append({
             "name": p.name,
             "required": required,
@@ -133,18 +144,33 @@ class ToolRegistry:
 
     # -- population ---------------------------------------------------------
 
-    def add(self, tool_name, module, attr, prefix="eplan_", published=False):
-        """Record one tool. Re-adding a name updates it (last registration wins)."""
+    def add(self, tool_name, module, attr, prefix="eplan_", published=False,
+            annotations=None, meta=None, title=None):
+        """Record one tool. Re-adding a name updates it (last registration wins).
+
+        ``annotations``/``meta``/``title`` are the same facts server.py
+        publishes for a directly-registered tool.  When a caller does not
+        supply them they are derived here; an undeclared extension tool gets
+        conservative annotations, never an implicit read-only claim.
+        """
         if tool_name not in self._entries:
             self._order.append(tool_name)
         self._info_cache.pop(tool_name, None)
         self._sig_cache.pop(tool_name, None)
         self._meta_cache.pop(tool_name, None)
+        if annotations is None or meta is None:
+            func = getattr(module, attr, None)
+            derived_annotations, derived_meta = annotate(tool_name, func)
+            annotations = annotations or derived_annotations
+            meta = meta or derived_meta
         self._entries[tool_name] = {
             "module": module,
             "attr": attr,
             "prefix": prefix,
             "published": bool(published),
+            "annotations": annotations,
+            "meta": meta,
+            "title": title or getattr(annotations, "title", None) or tool_name,
         }
 
     def mark_published(self, tool_name, published=True):
@@ -210,7 +236,7 @@ class ToolRegistry:
         if cached is not None and cached[0] is func:
             return cached[1]
         try:
-            sig = inspect.signature(func)
+            sig = inspect.signature(strengthened_function(tool_name, func))
         except (TypeError, ValueError):
             sig = None
         self._sig_cache[tool_name] = (func, sig)
@@ -230,13 +256,24 @@ class ToolRegistry:
                 and not any(p.kind is inspect.Parameter.VAR_KEYWORD
                             for p in sig.parameters.values())):
             try:
-                meta = func_metadata(func)
+                meta = func_metadata(strengthened_function(tool_name, func))
+                meta.arg_model = strict_arg_model(meta.arg_model)
             except Exception:
                 meta = None
         self._meta_cache[tool_name] = (func, meta)
         return meta
 
-    def _info(self, tool_name):
+    def _safety_record(self, entry):
+        annotations = entry.get("annotations")
+        meta = entry.get("meta") or {}
+        return {
+            "title": entry.get("title") or "",
+            "annotations": annotations_to_dict(annotations),
+            "facts": dict(meta.get(META_KEY, {})),
+            "required_acknowledgements": risk_acknowledgements(annotations, meta),
+        }
+
+    def _info(self, tool_name, include_schema=False):
         """Introspected record for one tool. Always reads the live function."""
         entry = self._entries[tool_name]
         func = self.resolve(tool_name)
@@ -244,6 +281,7 @@ class ToolRegistry:
             return {"name": tool_name, "module": "", "summary": "", "doc": "",
                     "signature": tool_name + "(...)", "parameters": [],
                     "published": entry["published"],
+                    **self._safety_record(entry),
                     "error": "function is no longer available on its module"}
         cached = self._info_cache.get(tool_name)
         if cached is None or cached[0] is not func:
@@ -262,7 +300,23 @@ class ToolRegistry:
         info = dict(cached[1])
         info["parameters"] = [dict(p) for p in info["parameters"]]
         info["published"] = entry["published"]
+        info.update(self._safety_record(entry))
+        if include_schema:
+            info["inputSchema"] = self._input_schema(tool_name, func)
+            info["outputSchema"] = json.loads(json.dumps(OUTPUT_SCHEMA))
         return info
+
+    def _input_schema(self, tool_name, func):
+        """Strengthened JSON Schema for describe(), matching full mode."""
+        meta = self._metadata(tool_name, func)
+        if meta is None:
+            return {"type": "object", "additionalProperties": True}
+        try:
+            schema = meta.arg_model.model_json_schema()
+            schema["additionalProperties"] = False
+        except Exception:
+            return {"type": "object", "additionalProperties": True}
+        return _prune_schema(schema)
 
     # -- meta-tool implementations -----------------------------------------
 
@@ -303,10 +357,14 @@ class ToolRegistry:
         total = len(scored)
         rows = [{
             "name": info["name"],
+            "title": info["title"],
             "summary": info["summary"],
             "params": [p["name"] for p in info["parameters"]],
             "module": info["module"],
             "published": info["published"],
+            "annotations": info["annotations"],
+            "facts": info["facts"],
+            "required_acknowledgements": info["required_acknowledgements"],
         } for _, _, info in scored[:limit]]
 
         result = {
@@ -317,7 +375,9 @@ class ToolRegistry:
             "truncated": total > len(rows),
             "tools": rows,
             "hint": "Call eplan_tools_describe(names=[...]) for full parameter "
-                    "docs, then eplan_tools_call(name=..., arguments={...}).",
+                    "docs and schemas, then eplan_tools_call(name=..., "
+                    "arguments={...}, acknowledge_risks=[...]) with every "
+                    "required_acknowledgements token for that tool.",
         }
         if not total:
             result["did_you_mean"] = self._near(query)
@@ -364,7 +424,7 @@ class ToolRegistry:
             if resolved is None:
                 missing.append({"name": raw, "did_you_mean": self._near(raw)})
             else:
-                found.append(self._info(resolved))
+                found.append(self._info(resolved, include_schema=True))
 
         result = {"success": bool(found), "tools": found, "not_found": missing}
         if len(requested) > _MAX_DESCRIBE:
@@ -375,7 +435,7 @@ class ToolRegistry:
             result["error"] = "None of the requested names are known tools."
         return result
 
-    def call(self, name, arguments=None):
+    def call(self, name, arguments=None, acknowledge_risks=None):
         """Implementation of eplan_tools_call."""
         resolved = self._alias(name)
         if resolved is None:
@@ -384,6 +444,39 @@ class ToolRegistry:
                 "error": "Unknown tool %r. Use eplan_tools_search to find the "
                          "right name." % (name,),
                 "did_you_mean": self._near(name),
+            }
+
+        if resolved in {"eplan_" + n for n in META_TOOL_NAMES}:
+            return {"success": False,
+                    "error": "Discovery meta-tools cannot be invoked through "
+                             "eplan_tools_call; call %s directly." % resolved}
+
+        entry = self._entries[resolved]
+        required_acks = risk_acknowledgements(entry.get("annotations"), entry.get("meta"))
+        if isinstance(acknowledge_risks, str):
+            acknowledged = {part.strip() for part in acknowledge_risks.split(",") if part.strip()}
+        elif isinstance(acknowledge_risks, (list, tuple, set)):
+            acknowledged = {str(part).strip() for part in acknowledge_risks if str(part).strip()}
+        elif acknowledge_risks is None:
+            acknowledged = set()
+        else:
+            return {"success": False, "tool": resolved,
+                    "error": "acknowledge_risks must be a list of risk tokens.",
+                    "required_acknowledgements": required_acks}
+        missing_acks = [token for token in required_acks if token not in acknowledged]
+        unknown_acks = sorted(acknowledged - set(required_acks))
+        if missing_acks or unknown_acks:
+            return {
+                "success": False,
+                "tool": resolved,
+                "error": "eplan_tools_call requires explicit acknowledgement of "
+                         "the target tool's classified risks. Pass "
+                         "acknowledge_risks with every required token.",
+                "required_acknowledgements": required_acks,
+                "missing_acknowledgements": missing_acks,
+                "unknown_acknowledgements": unknown_acks,
+                "annotations": annotations_to_dict(entry.get("annotations")),
+                "facts": dict((entry.get("meta") or {}).get(META_KEY, {})),
             }
 
         func = self.resolve(resolved)
@@ -444,8 +537,8 @@ class ToolRegistry:
                     "required_parameters": required,
                 }
 
-        # Full mode reaches every tool through FastMCP's own
-        # fn_metadata.call_fn_with_arg_validation, which validates AND coerces
+        # Full mode reaches every tool through MCPServer's FuncMetadata
+        # validation, which validates AND coerces
         # arguments against the function's annotations (str "5" -> int 5, str
         # "true" -> bool True, etc). This call bypassed that and went straight
         # to func(**arguments), so discovery mode accepted argument TYPES full
@@ -458,18 +551,22 @@ class ToolRegistry:
             return {"success": False, "tool": resolved,
                     "error": "Argument validation failed: %s" % (e,)}
 
+        exclusive_error = validate_exclusive_arguments(resolved, arguments)
+        if exclusive_error:
+            return {"success": False, "tool": resolved, "error": exclusive_error}
+
         try:
             result = func(**arguments)
         except Exception as e:  # mirrors server.py's tool wrapper
             return {"success": False, "tool": resolved, "error": str(e)}
 
-        return _normalize_result(result)
+        return normalize_result(result)
 
     @staticmethod
     def _coerce_arguments(meta, arguments):
         """
-        Validate and coerce *arguments* against the function's annotations the
-        same way FastMCP's full-mode dispatch does, using the FuncMetadata
+        Validate and coerce *arguments* against the strengthened annotations
+        the same way MCPServer's full-mode dispatch does, using the FuncMetadata
         model _metadata() built (None when no model applies).
 
         Returns the coerced dict. Raises _ArgValidationError on a real
@@ -496,24 +593,28 @@ class ToolRegistry:
         return validated.model_dump_one_level()
 
 
-def _normalize_result(result):
-    """
-    Give back what the tool would have returned directly.
 
-    Action wrappers return dicts; the handful of server-level tools return a
-    JSON string (they are registered raw, not through the json.dumps wrapper),
-    so decode those instead of handing back a quoted blob.
-    """
-    if isinstance(result, dict):
-        return result
-    if isinstance(result, str):
-        try:
-            decoded = json.loads(result)
-        except ValueError:
-            return {"success": True, "result": result}
-        return decoded if isinstance(decoded, dict) else {"success": True, "result": decoded}
-    return {"success": True, "result": _jsonable(result)}
+def _prune_schema(node):
+    """Remove Pydantic title/null-default boilerplate from a JSON schema."""
+    maps = {"properties", "$defs", "definitions", "patternProperties"}
 
+    def prune(value):
+        if isinstance(value, dict):
+            value.pop("title", None)
+            if value.get("default", object()) is None:
+                value.pop("default", None)
+            for key, child in value.items():
+                if key in maps and isinstance(child, dict):
+                    for sub in child.values():
+                        prune(sub)
+                else:
+                    prune(child)
+        elif isinstance(value, list):
+            for child in value:
+                prune(child)
+        return value
+
+    return prune(json.loads(json.dumps(node)))
 
 def make_meta_tools(registry):
     """
@@ -521,7 +622,7 @@ def make_meta_tools(registry):
 
     Returns {attr_name: function}. server.py registers them exactly like any
     other tool, so they pick up the same JSON wrapper and "eplan_" prefix. They
-    are the only tools defined here that FastMCP ever sees, which is the whole
+    are the only tools defined here that MCPServer ever sees, which is the whole
     point: three schemas instead of ~180.
     """
 
@@ -534,8 +635,9 @@ def make_meta_tools(registry):
         import, reports, parts, settings, macros, renumbering, etc. - is found
         here and invoked with eplan_tools_call.
 
-        Returns compact records only (name, one-line summary, parameter names).
-        Use eplan_tools_describe for the full documentation of a specific tool.
+        Returns compact records (name, title, one-line summary, parameter
+        names, annotations, EPLAN facts and required risk acknowledgements).
+        Use eplan_tools_describe for full documentation and schemas.
 
         Args:
             query: Words to look for in tool names and their documentation. All
@@ -552,7 +654,9 @@ def make_meta_tools(registry):
 
         Use this after eplan_tools_search and before eplan_tools_call: it returns
         the complete docstring (including the EPLAN action name and what every
-        argument means) plus the exact signature.
+        argument means), exact signature, strengthened inputSchema, shared
+        outputSchema, annotations, EPLAN facts and required risk
+        acknowledgements.
 
         Args:
             names: One tool name, or a list of them (max 25 per call). The
@@ -561,13 +665,21 @@ def make_meta_tools(registry):
         """
         return registry.describe(names)
 
-    def tools_call(name: str, arguments: dict = None) -> dict:
+    def tools_call(name: str, arguments: dict = None,
+                   acknowledge_risks: list = None) -> dict:
         """Invoke an EPLAN tool that is not published as its own MCP tool.
 
-        Returns exactly what the tool would have returned if it had been called
-        directly. Argument names are validated against the tool's real signature
-        first: an unrecognised key is refused with the list of valid parameter
-        names instead of being silently dropped.
+        Returns the same success/error object the tool would have returned
+        directly; failures are also MCP isError results. Argument names and
+        types are validated against the tool's strengthened signature first:
+        an unrecognised key is refused with the list of valid parameter names
+        instead of being silently dropped.
+
+        The target's classified risks must be acknowledged explicitly. Search
+        and describe return them as required_acknowledgements; copy every
+        token into acknowledge_risks. This makes a destructive, code-running,
+        project-changing or open-world call visible in the meta-tool arguments
+        instead of hiding it behind a generic dispatcher.
 
         Args:
             name: The tool to run, e.g. "eplan_export_pdf_project". The "eplan_"
@@ -575,8 +687,12 @@ def make_meta_tools(registry):
             arguments: Object mapping parameter names to values, e.g.
                 {"project_path": "C:/P/Demo.elk", "export_path": "C:/out"}.
                 Omit for a tool that takes no parameters.
+            acknowledge_risks: Every required_acknowledgements token returned
+                by eplan_tools_search/describe for this tool, e.g.
+                ["changesProject", "destructive"]. Omit only when that list
+                is empty (a plain read).
         """
-        return registry.call(name, arguments)
+        return registry.call(name, arguments, acknowledge_risks)
 
     return {
         "tools_search": tools_search,

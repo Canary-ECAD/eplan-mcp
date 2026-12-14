@@ -65,19 +65,25 @@ access**.
 
 #### What the server exposes
 
-In its default `full` mode the server publishes **199 tools**:
+In its default `full` mode the server publishes **282 tools** (**288** with the six
+person-enabled opt-in tools switched on):
 
 | Group | Count | What it covers |
-|---|---|---|
+|---|---:|---|
 | Connection / utility | 8 | Connect, version selection, status, extension listing |
-| Typed EPLAN actions (`eplan_*`) | 183 | One tool per documented or verified action, each executed silently inside a C# script under QuietMode, so no EPLAN dialog can block an unattended run |
-| Action catalog (`eplan_action_catalog` / `_describe` / `_run` / `_ribbon_catalog`) | 4 | Reaches a further ~1,050 actions that exist only as GUI buttons, mined from the install's `MFTools.xml` rather than the official docs |
+| Typed EPLAN actions, script host and catalog (`eplan_*`) | 270 by default, 276 with opt-ins | Typed wrappers, live DataModel tools, script-host tools and the action catalog (`eplan_action_catalog` / `_describe` / `_run` / `_ribbon_catalog`), which reaches a further ~1,150 catalogued actions |
 | Asset Administration Shell (`aas_*`) | 4 | AAS/AASX digital-twin export and import |
+
+The server speaks **MCP 2026-07-28** through the official Python SDK 2.x
+(`MCPServer`), while retaining the SDK's legacy `initialize` compatibility for
+older clients. Every tool has a title, annotations, a strengthened input schema
+and a shared output schema; failures return `isError: true` with
+`structuredContent` as well as the familiar JSON text `success`/`error` envelope.
 
 The ~1,050 catalog actions are deliberately *not* given one wrapper tool each: that would
 have tripled the tool count and degraded tool selection for everything else.
 
-Among the 183 typed tools are four live-DataModel tools —
+Among the typed tools are live-DataModel tools —
 `eplan_live_query_functions`, `eplan_live_query_pages`, `eplan_live_set_function_text`
 and `eplan_live_set_connection_designations` — which read and edit the open project's
 object model through runtime reflection, working around the script engine's limitation on
@@ -99,7 +105,7 @@ A tool-by-tool reference, generated from this repository's docstrings, lives at
 #### Tool annotations
 
 Every tool says what it does, so a client can decide when to ask the user first. Each one
-carries the four standard MCP annotations (`readOnlyHint`, `destructiveHint`,
+carries a title and the four standard MCP annotations (`readOnlyHint`, `destructiveHint`,
 `idempotentHint`, `openWorldHint`), always set, plus EPLAN facts in its `_meta` under the
 key `canary-ecad/eplan`:
 
@@ -109,6 +115,12 @@ key `canary-ecad/eplan`:
 | `runsCode` | Runs scripts, actions or add-ins it is given |
 | `changesEplan` | Changes EPLAN itself: settings, parts database, master data, ribbon, add-ins |
 | `projectArgument` | The argument that names the project, when the tool has one |
+
+GUI/selection changes and file exports/backups are not read-only; exports that
+can overwrite a file are destructive. Read-only script/reflection tools may
+still have `runsCode: true`, and arbitrary action/script/add-in catch-alls are
+`openWorldHint: true`. An extension tool that declares no flags gets
+conservative annotations, never an implicit read-only claim.
 
 They are facts, not policy: the table lives in
 [`mcp_server/tool_annotations.py`](python/mcp_server/tool_annotations.py), and
@@ -168,13 +180,14 @@ library script as its own `eplan_<name>` tool; writers published that way defaul
 
 #### Discovery mode
 
-`EPLAN_MCP_MODE=discovery` publishes 13 tools instead of 199, trading a token-heavy tool
+`EPLAN_MCP_MODE=discovery` publishes 16 tools instead of 282 by default (310 tools
+indexed, including 25 library scripts; 316 indexed with opt-ins), trading a token-heavy tool
 list for one extra search round-trip per task. It is worth it for MCP clients that send
 every tool's full schema on every request.
 
 **Skip it in Claude Code.** Claude Code already defers tool schemas itself — a name list up
-front, a schema fetched on demand — so the `full` 199-tool list already costs it about as
-little as `discovery`'s 13 would, and layering discovery's search → describe → call
+front, a schema fetched on demand — so the `full` tool list already costs it about as
+little as `discovery`'s 16 would, and layering discovery's search → describe → call
 indirection on top only adds a round-trip. The tradeoff and the measurements are in
 [`python/mcp_server/README.md`](python/mcp_server/README.md#discovery-mode-eplan_mcp_mode).
 

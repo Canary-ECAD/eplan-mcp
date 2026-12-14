@@ -62,19 +62,19 @@ claude mcp list   # 应当能列出 "eplan"
 
 #### 服务器提供哪些工具
 
-在默认的 `full` 模式下，服务器发布 **199 个工具**：
+在默认的 `full` 模式下，服务器发布 **282 个工具**：
 
 | 分组 | 数量 | 覆盖内容 |
 |---|---|---|
 | 连接 / 实用工具 | 8 | 连接、版本选择、状态、列出扩展 |
-| 带类型的 EPLAN 操作（`eplan_*`） | 183 | 每个已文档化或已验证的操作对应一个工具，均在 QuietMode 下的 C# 脚本中静默执行，因此任何 EPLAN 对话框都无法阻塞无人值守的运行 |
-| 操作目录（`eplan_action_catalog` / `_describe` / `_run` / `_ribbon_catalog`） | 4 | 可调用另外约 1,050 个只以界面按钮形式存在的操作，这些操作取自安装目录中的 `MFTools.xml`，而非官方文档 |
+| 带类型的 EPLAN 操作（`eplan_*`） | 266 | 每个已文档化或已验证的操作对应一个工具，均在 QuietMode 下的 C# 脚本中静默执行，因此任何 EPLAN 对话框都无法阻塞无人值守的运行 |
+| 操作目录（`eplan_action_catalog` / `_describe` / `_run` / `_ribbon_catalog`） | 4 | 可调用另外约 1,150 个只以界面按钮形式存在的操作，这些操作取自安装目录中的 `MFTools.xml`，而非官方文档 |
 | 资产管理壳（`aas_*`） | 4 | AAS/AASX 数字孪生的导出与导入 |
 
-约 1,050 个目录操作被刻意*没有*各自封装成工具：那样会让工具数量翻三倍，并降低其他所有工具的
+约 1,150 个目录操作被刻意*没有*各自封装成工具：那样会让工具数量翻三倍，并降低其他所有工具的
 选择准确度。
 
-183 个带类型的工具中包含四个实时 DataModel 工具——
+266 个带类型的工具中包含四个实时 DataModel 工具——
 `eplan_live_query_functions`、`eplan_live_query_pages`、`eplan_live_set_function_text`
 和 `eplan_live_set_connection_designations`——它们通过运行时反射读取和编辑当前打开项目的
 对象模型，绕开了脚本引擎对静态 `using` 指令的限制。
@@ -99,11 +99,11 @@ claude mcp list   # 应当能列出 "eplan"
 
 #### Discovery 模式
 
-`EPLAN_MCP_MODE=discovery` 只发布 13 个工具而非 199 个，用每个任务多一次搜索往返，换取更省
+`EPLAN_MCP_MODE=discovery` 只发布 16 个工具而非 282 个，用每个任务多一次搜索往返，换取更省
 token 的工具列表。对于每次请求都发送全部工具完整 schema 的 MCP 客户端，这很划算。
 
 **在 Claude Code 中不要使用。** Claude Code 本身已经会延迟加载工具 schema——先给出名称列表，
-需要时再获取 schema——因此 `full` 模式的 199 个工具在其中的开销与 `discovery` 的 13 个相差无几，
+需要时再获取 schema——因此 `full` 模式的 282 个工具在其中的开销与 `discovery` 的 16 个相差无几，
 再叠加"搜索 → 描述 → 调用"的间接层只会多一次往返。取舍分析和测量数据见
 [`python/mcp_server/README.md`](python/mcp_server/README.md#discovery-mode-eplan_mcp_mode)。
 

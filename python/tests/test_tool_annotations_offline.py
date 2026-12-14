@@ -16,7 +16,7 @@ import pytest
 
 from tool_annotations import FLAGS, META_KEY, TOOL_FLAGS, annotate, parse_flags
 
-ANNOTATIONS = ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint")
+ANNOTATIONS = ("read_only_hint", "destructive_hint", "idempotent_hint", "open_world_hint")
 FACTS = ("changesProject", "runsCode", "changesEplan")
 SERVER_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -77,31 +77,40 @@ def test_every_flag_string_parses():
 
 def test_read_tools_change_nothing(tools):
     for tool in tools:
-        if tool.annotations.readOnlyHint:
+        if tool.annotations.read_only_hint:
             facts = tool.meta[META_KEY]
-            assert not tool.annotations.destructiveHint, tool.name
-            assert not any(facts[k] for k in FACTS), tool.name
+            assert not tool.annotations.destructive_hint, tool.name
+            assert not facts["changesProject"], tool.name
+            assert not facts["changesEplan"], tool.name
+            # runsCode may be true: a read-only script/reflection still runs code.
 
 
-def test_only_the_data_portal_tools_talk_to_the_outside_world(tools):
-    # They reach the Data Portal, through EPLAN's own sign-in or its web API
-    # (eplan_dataportal_api_*); everything else is local.
-    # In discovery mode eplan_tools_call can run them, so it carries the flag too.
-    # eplan_script_host_install downloads the script host's release.
+def test_open_world_tools_are_the_network_and_arbitrary_code_tools(tools):
+    # Data Portal / downloads / remote connect, plus catch-alls and add-in /
+    # script registration that can execute code able to reach outside EPLAN.
     names = {t.name for t in tools}
-    expected = (
-        ["eplan_tools_call"]
-        if "eplan_tools_call" in names
-        else sorted(["eplan_dataportal_add_to_download_list", "eplan_dataportal_search_count",
-                     "eplan_dataportal_api_catalog", "eplan_dataportal_api_download",
-                     "eplan_dataportal_api_download_list", "eplan_dataportal_api_find_parts",
-                     "eplan_dataportal_api_get_part", "eplan_dataportal_api_search_parts",
-                     "eplan_script_host_install"])
-    )
-    assert sorted(t.name for t in tools if t.annotations.openWorldHint) == expected
+    if "eplan_tools_call" in names:
+        expected = ["eplan_action_run", "eplan_connect", "eplan_tools_call"]
+    else:
+        expected = sorted([
+            "eplan_action_run", "eplan_addin_build", "eplan_addin_deploy",
+            "eplan_addin_update", "eplan_connect",
+            "eplan_dataportal_add_to_download_list", "eplan_dataportal_api_catalog",
+            "eplan_dataportal_api_download", "eplan_dataportal_api_download_list",
+            "eplan_dataportal_api_find_parts", "eplan_dataportal_api_get_part",
+            "eplan_dataportal_api_search_parts", "eplan_dataportal_search_count",
+            "eplan_execute_custom_script", "eplan_execute_raw_action",
+            "eplan_execute_script", "eplan_load_api_module",
+            "eplan_lock_unlock_all_objects",
+            "eplan_load_api_module_net", "eplan_register_addon",
+            "eplan_register_custom_property_editor", "eplan_register_script",
+            "eplan_run_project_action", "eplan_script_host_install",
+            "eplan_script_run", "eplan_ui_dismiss_watch_start", "eplan_ui_drive",
+            "eplan_unregister_addon", "eplan_unregister_script",
+        ])
+    assert sorted(t.name for t in tools if t.annotations.open_world_hint) == expected
 
-
-@pytest.mark.parametrize("flags", ["read project", "read destructive", "write", "read code"])
+@pytest.mark.parametrize("flags", ["read project", "read destructive", "read eplan", "write"])
 def test_contradictory_or_unknown_flags_are_rejected(flags):
     with pytest.raises(ValueError):
         parse_flags(flags)
@@ -116,19 +125,26 @@ def test_project_argument_comes_from_the_signature():
                               "changesEplan": False, "projectArgument": "project_name"}
 
 
-def test_an_unknown_tool_gets_nothing():
-    assert annotate("eplan_not_a_tool") == (None, None)
+def test_an_unknown_tool_gets_conservative_annotations():
+    annotations, meta = annotate("eplan_not_a_tool")
+    assert annotations.title == "EPLAN Not A Tool"
+    assert annotations.read_only_hint is False
+    assert annotations.destructive_hint is True
+    assert annotations.idempotent_hint is False
+    assert annotations.open_world_hint is True
+    assert meta[META_KEY] == {"changesProject": True, "runsCode": True,
+                              "changesEplan": True}
 
 
 @pytest.mark.parametrize("name,expected", [
     ("eplan_get_current_project", {"readOnlyHint": True, "destructiveHint": False}),
-    ("eplan_export_pdf_project", {"readOnlyHint": False, "destructiveHint": False}),
+    ("eplan_export_pdf_project", {"readOnlyHint": False, "destructiveHint": True}),
     ("eplan_renumber_devices", {"readOnlyHint": False, "destructiveHint": False}),
     ("eplan_delete_device_list", {"readOnlyHint": False, "destructiveHint": True}),
 ])
 def test_examples(name, expected):
     annotations, meta = annotate(name)
-    assert {k: getattr(annotations, k) for k in expected} == expected
+    assert {k: getattr(annotations, {"readOnlyHint": "read_only_hint", "destructiveHint": "destructive_hint"}[k]) for k in expected} == expected
     assert META_KEY in meta
 
 
@@ -151,8 +167,11 @@ def test_extension_modules_can_state_their_facts(tmp_path, monkeypatch):
     monkeypatch.setenv("EPLAN_MCP_EXTENSIONS", str(tmp_path))
     app, _, _ = server.build_app("full")
     by_name = {t.name: t for t in asyncio.run(app.list_tools())}
-    assert by_name["eplan_site_read"].annotations.readOnlyHint is True
-    assert by_name["eplan_site_write"].annotations is None
+    assert by_name["eplan_site_read"].annotations.read_only_hint is True
+    # Undeclared extension tools are conservative, never implicitly safe.
+    assert by_name["eplan_site_write"].annotations.read_only_hint is False
+    assert by_name["eplan_site_write"].annotations.destructive_hint is True
+    assert by_name["eplan_site_write"].annotations.open_world_hint is True
 
 
 def test_tools_json_is_up_to_date():
@@ -196,8 +215,9 @@ def test_a_function_may_carry_its_own_flags_and_the_table_wins():
         pass
     tool.__tool_flags__ = "project destructive"
     annotations, meta = annotate("eplan_not_in_the_table", tool)
-    assert annotations.destructiveHint is True and meta[META_KEY]["changesProject"] is True
+    assert annotations.destructive_hint is True and meta[META_KEY]["changesProject"] is True
     assert meta[META_KEY]["projectArgument"] == "project"
     annotations, _ = annotate("eplan_ping", tool)
-    assert annotations.readOnlyHint is True
-    assert annotate("eplan_not_in_the_table", lambda: None) == (None, None)
+    assert annotations.read_only_hint is True
+    annotations, meta = annotate("eplan_not_in_the_table", lambda: None)
+    assert annotations.read_only_hint is False and meta[META_KEY]["runsCode"] is True

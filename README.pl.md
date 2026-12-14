@@ -61,19 +61,19 @@ zdalny przez Remote Client** w **Plik → Ustawienia… → Stanowisko → Inter
 
 #### Co udostępnia serwer
 
-W domyślnym trybie `full` serwer publikuje **199 narzędzi**:
+W domyślnym trybie `full` serwer publikuje **282 narzędzi**:
 
 | Grupa | Liczba | Zakres |
 |---|---|---|
 | Połączenie / narzędzia pomocnicze | 8 | Łączenie, wybór wersji, stan, lista rozszerzeń |
-| Typowane akcje EPLAN (`eplan_*`) | 183 | Jedno narzędzie na każdą udokumentowaną lub zweryfikowaną akcję; każda wykonuje się po cichu w skrypcie C# w trybie QuietMode, więc żadne okno dialogowe EPLAN nie zablokuje pracy bez nadzoru |
-| Katalog akcji (`eplan_action_catalog` / `_describe` / `_run` / `_ribbon_catalog`) | 4 | Daje dostęp do kolejnych ~1050 akcji, które istnieją tylko jako przyciski interfejsu, wydobytych z pliku `MFTools.xml` instalacji, a nie z oficjalnej dokumentacji |
+| Typowane akcje EPLAN (`eplan_*`) | 266 | Jedno narzędzie na każdą udokumentowaną lub zweryfikowaną akcję; każda wykonuje się po cichu w skrypcie C# w trybie QuietMode, więc żadne okno dialogowe EPLAN nie zablokuje pracy bez nadzoru |
+| Katalog akcji (`eplan_action_catalog` / `_describe` / `_run` / `_ribbon_catalog`) | 4 | Daje dostęp do kolejnych ~1150 akcji, które istnieją tylko jako przyciski interfejsu, wydobytych z pliku `MFTools.xml` instalacji, a nie z oficjalnej dokumentacji |
 | Asset Administration Shell (`aas_*`) | 4 | Eksport i import cyfrowych bliźniaków AAS/AASX |
 
-~1050 akcji z katalogu celowo *nie* dostało osobnych narzędzi-opakowań: potroiłoby to liczbę
+~1150 akcji z katalogu celowo *nie* dostało osobnych narzędzi-opakowań: potroiłoby to liczbę
 narzędzi i pogorszyło wybór narzędzia dla całej reszty.
 
-Wśród 183 typowanych narzędzi są cztery narzędzia żywego DataModel —
+Wśród 266 typowanych narzędzi są cztery narzędzia żywego DataModel —
 `eplan_live_query_functions`, `eplan_live_query_pages`, `eplan_live_set_function_text`
 i `eplan_live_set_connection_designations` — które odczytują i edytują model obiektowy
 otwartego projektu za pomocą refleksji w czasie działania, omijając ograniczenie silnika skryptów
@@ -104,13 +104,13 @@ dodane, usunięte lub z nowymi adnotacjami.
 
 #### Tryb discovery
 
-`EPLAN_MCP_MODE=discovery` publikuje 13 narzędzi zamiast 199, zamieniając kosztowną w tokenach
+`EPLAN_MCP_MODE=discovery` publikuje 16 narzędzi zamiast 282, zamieniając kosztowną w tokenach
 listę narzędzi na jedno dodatkowe wyszukiwanie na zadanie. Opłaca się to w klientach MCP, które
 przy każdym żądaniu wysyłają pełny schemat wszystkich narzędzi.
 
 **W Claude Code go nie używaj.** Claude Code sam odracza wczytywanie schematów narzędzi — najpierw
-lista nazw, schemat dopiero na żądanie — więc lista `full` z 199 narzędziami kosztuje go mniej
-więcej tyle samo co 13 narzędzi trybu `discovery`, a dodatkowy krok wyszukaj → opisz → wywołaj
+lista nazw, schemat dopiero na żądanie — więc lista `full` z 282 narzędziami kosztuje go mniej
+więcej tyle samo co 16 narzędzi trybu `discovery`, a dodatkowy krok wyszukaj → opisz → wywołaj
 dokłada tylko jeszcze jedno zapytanie. Kompromisy i pomiary są w
 [`python/mcp_server/README.md`](python/mcp_server/README.md#discovery-mode-eplan_mcp_mode).
 

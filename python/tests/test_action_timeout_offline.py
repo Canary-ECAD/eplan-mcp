@@ -342,7 +342,8 @@ def test_wrapped_tools_run_off_the_event_loop():
         loop_thread.append(threading.get_ident())
         return await tool()
     out = asyncio.run(run())
-    assert str(loop_thread[0]) not in out
+    assert out.structured_content["thread"] != loop_thread[0]
+    assert out.is_error is False
 
 
 @pytest.mark.parametrize("raw, expected", [(None, 600.0), ("", 600.0), ("90", 90.0),

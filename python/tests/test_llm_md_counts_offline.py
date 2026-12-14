@@ -1,7 +1,8 @@
 """
 Pins the tool count that llm.md advertises against what the server publishes.
 
-llm.md tells the model "It exposes **199 tools**". That number is correct today
+llm.md tells the model "It exposes **288 tools**" with opt-ins enabled
+(the test suite enables them). That number is correct today
 (the assertion below re-derives it from build_app each run), so this is not a rot
 fix - it is a rot *guard*. The count is hand-written prose about a number the
 code owns, which is precisely the shape that goes stale silently: add a wrapper

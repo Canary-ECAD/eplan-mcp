@@ -66,20 +66,20 @@ trabajo → Interfaces → Acceso remoto**.
 
 #### Qué expone el servidor
 
-En su modo `full` por defecto, el servidor publica **199 herramientas**:
+En su modo `full` por defecto, el servidor publica **282 herramientas**:
 
 | Grupo | Cantidad | Qué cubre |
 |---|---|---|
 | Conexión / utilidades | 8 | Conectar, elegir versión, estado, listar extensiones |
-| Acciones tipadas de EPLAN (`eplan_*`) | 183 | Una herramienta por cada acción documentada o verificada; cada una se ejecuta en silencio dentro de un script C# en QuietMode, así que ningún diálogo de EPLAN puede bloquear una ejecución desatendida |
-| Catálogo de acciones (`eplan_action_catalog` / `_describe` / `_run` / `_ribbon_catalog`) | 4 | Da acceso a otras ~1.050 acciones que solo existen como botones de la interfaz, extraídas del `MFTools.xml` de la instalación y no de la documentación oficial |
+| Acciones tipadas de EPLAN (`eplan_*`) | 266 | Una herramienta por cada acción documentada o verificada; cada una se ejecuta en silencio dentro de un script C# en QuietMode, así que ningún diálogo de EPLAN puede bloquear una ejecución desatendida |
+| Catálogo de acciones (`eplan_action_catalog` / `_describe` / `_run` / `_ribbon_catalog`) | 4 | Da acceso a otras ~1.150 acciones que solo existen como botones de la interfaz, extraídas del `MFTools.xml` de la instalación y no de la documentación oficial |
 | Asset Administration Shell (`aas_*`) | 4 | Exportación e importación de gemelos digitales AAS/AASX |
 
-Las ~1.050 acciones del catálogo *no* tienen a propósito una herramienta propia cada una:
+Las ~1.150 acciones del catálogo *no* tienen a propósito una herramienta propia cada una:
 eso habría triplicado el número de herramientas y empeorado la elección de herramienta para
 todo lo demás.
 
-Entre las 183 herramientas tipadas hay cuatro del DataModel en vivo —
+Entre las 266 herramientas tipadas hay cuatro del DataModel en vivo —
 `eplan_live_query_functions`, `eplan_live_query_pages`, `eplan_live_set_function_text`
 y `eplan_live_set_connection_designations`— que leen y editan el modelo de objetos del
 proyecto abierto mediante reflexión en tiempo de ejecución, sorteando la limitación del motor
@@ -109,13 +109,13 @@ adjunta `tools.json` y lista las herramientas añadidas, quitadas o reanotadas.
 
 #### Modo discovery
 
-`EPLAN_MCP_MODE=discovery` publica 13 herramientas en lugar de 199: cambia una lista de
+`EPLAN_MCP_MODE=discovery` publica 16 herramientas en lugar de 282: cambia una lista de
 herramientas que consume muchos tokens por una búsqueda extra en cada tarea. Compensa en
 clientes MCP que envían el esquema completo de todas las herramientas en cada petición.
 
 **En Claude Code no lo uses.** Claude Code ya aplaza los esquemas de herramientas por su
 cuenta (primero una lista de nombres y el esquema solo cuando hace falta), así que la lista
-`full` de 199 herramientas ya le cuesta casi lo mismo que las 13 de `discovery`, y añadir la
+`full` de 282 herramientas ya le cuesta casi lo mismo que las 16 de `discovery`, y añadir la
 indirección buscar → describir → llamar solo suma un viaje de ida y vuelta. El análisis y las
 mediciones están en
 [`python/mcp_server/README.md`](python/mcp_server/README.md#discovery-mode-eplan_mcp_mode).

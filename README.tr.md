@@ -61,19 +61,19 @@ ver** seçeneğini etkinleştirin.
 
 #### Sunucunun sunduğu araçlar
 
-Varsayılan `full` modunda sunucu **199 araç** yayınlar:
+Varsayılan `full` modunda sunucu **282 araç** yayınlar:
 
 | Grup | Sayı | Kapsamı |
 |---|---|---|
 | Bağlantı / yardımcı | 8 | Bağlanma, sürüm seçimi, durum, uzantıları listeleme |
-| Tipli EPLAN işlemleri (`eplan_*`) | 183 | Belgelenmiş ya da doğrulanmış her işlem için bir araç; her biri QuietMode altında bir C# betiği içinde sessizce çalışır, böylece hiçbir EPLAN iletişim kutusu gözetimsiz bir çalıştırmayı durduramaz |
-| İşlem kataloğu (`eplan_action_catalog` / `_describe` / `_run` / `_ribbon_catalog`) | 4 | Yalnızca arayüz düğmesi olarak var olan yaklaşık 1.050 işleme daha erişir; bunlar resmî belgelerden değil, kurulumdaki `MFTools.xml` dosyasından çıkarılmıştır |
+| Tipli EPLAN işlemleri (`eplan_*`) | 266 | Belgelenmiş ya da doğrulanmış her işlem için bir araç; her biri QuietMode altında bir C# betiği içinde sessizce çalışır, böylece hiçbir EPLAN iletişim kutusu gözetimsiz bir çalıştırmayı durduramaz |
+| İşlem kataloğu (`eplan_action_catalog` / `_describe` / `_run` / `_ribbon_catalog`) | 4 | Yalnızca arayüz düğmesi olarak var olan yaklaşık 1.150 işleme daha erişir; bunlar resmî belgelerden değil, kurulumdaki `MFTools.xml` dosyasından çıkarılmıştır |
 | Asset Administration Shell (`aas_*`) | 4 | AAS/AASX dijital ikiz dışa ve içe aktarımı |
 
-Yaklaşık 1.050 katalog işlemine bilerek *ayrı ayrı* sarmalayıcı araç verilmedi: bu, araç sayısını
+Yaklaşık 1.150 katalog işlemine bilerek *ayrı ayrı* sarmalayıcı araç verilmedi: bu, araç sayısını
 üç katına çıkarır ve diğer her şey için araç seçimini kötüleştirirdi.
 
-183 tipli aracın dördü canlı DataModel araçlarıdır —
+266 tipli aracın dördü canlı DataModel araçlarıdır —
 `eplan_live_query_functions`, `eplan_live_query_pages`, `eplan_live_set_function_text`
 ve `eplan_live_set_connection_designations` —; açık projenin nesne modelini çalışma zamanı
 yansıması (reflection) ile okuyup düzenler ve betik motorunun statik `using` yönergeleriyle ilgili
@@ -104,13 +104,13 @@ tablo [`mcp_server/tool_annotations.py`](python/mcp_server/tool_annotations.py) 
 
 #### Discovery modu
 
-`EPLAN_MCP_MODE=discovery`, 199 yerine 13 araç yayınlar; çok token tüketen bir araç listesini,
+`EPLAN_MCP_MODE=discovery`, 282 yerine 16 araç yayınlar; çok token tüketen bir araç listesini,
 görev başına bir ek arama turuyla takas eder. Her istekte tüm araçların tam şemasını gönderen MCP
 istemcileri için buna değer.
 
 **Claude Code'da kullanmayın.** Claude Code araç şemalarını zaten kendisi erteler — önce bir ad
-listesi, şema ise gerektiğinde —; bu yüzden 199 araçlık `full` listesi ona neredeyse `discovery`
-modunun 13 aracı kadar az mal olur ve üstüne ara → açıkla → çağır dolaylılığını eklemek yalnızca
+listesi, şema ise gerektiğinde —; bu yüzden 282 araçlık `full` listesi ona neredeyse `discovery`
+modunun 16 aracı kadar az mal olur ve üstüne ara → açıkla → çağır dolaylılığını eklemek yalnızca
 bir tur daha ekler. Ödünleşim ve ölçümler
 [`python/mcp_server/README.md`](python/mcp_server/README.md#discovery-mode-eplan_mcp_mode)
 dosyasındadır.

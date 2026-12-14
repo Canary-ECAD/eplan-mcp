@@ -37,7 +37,7 @@ def _definition_chars(app):
     """Same formula the README's measurement uses: name + description + schema."""
     total = 0
     for t in _tools(app):
-        schema = t.inputSchema if isinstance(t.inputSchema, dict) else {}
+        schema = t.input_schema if isinstance(t.input_schema, dict) else {}
         total += len(t.name) + len(t.description or "") + len(json.dumps(schema))
     return total
 
@@ -244,7 +244,8 @@ def test_call_dispatches_to_the_real_function(discovery_app, monkeypatch):
     monkeypatch.setattr(actions, "export_pdf_project", fake_export_pdf_project)
 
     res = registry.call("eplan_export_pdf_project",
-                        {"export_file": "C:/out.pdf", "project_name": "Demo"})
+                        {"export_file": "C:/out.pdf", "project_name": "Demo"},
+                        acknowledge_risks=["destructive"])
     assert res == {"success": True, "faked": True}
     assert seen["args"] == ("C:/out.pdf", "Demo")
 
@@ -258,7 +259,8 @@ def test_call_accepts_a_bare_name_and_a_json_string(discovery_app, monkeypatch):
         return {"success": True, "path": export_file}
 
     monkeypatch.setattr(actions, "export_pdf_project", fake)
-    res = registry.call("export_pdf_project", '{"export_file": "C:/a.pdf"}')
+    res = registry.call("export_pdf_project", '{"export_file": "C:/a.pdf"}',
+                        acknowledge_risks=["destructive"])
     assert res == {"success": True, "path": "C:/a.pdf"}
 
 
@@ -273,7 +275,8 @@ def test_call_rejects_unknown_tool_name(discovery_app):
 def test_call_rejects_unknown_argument_naming_the_valid_ones(discovery_app):
     _, registry = discovery_app
     res = registry.call("eplan_export_pdf_project",
-                        {"export_file": "C:/a.pdf", "exprot_scheme": "x"})
+                        {"export_file": "C:/a.pdf", "exprot_scheme": "x"},
+                        acknowledge_risks=["destructive"])
     assert res["success"] is False
     assert "exprot_scheme" in res["error"]
     assert "export_scheme" in res["valid_parameters"]
@@ -283,7 +286,8 @@ def test_call_rejects_unknown_argument_naming_the_valid_ones(discovery_app):
 
 def test_call_reports_missing_required_argument(discovery_app):
     _, registry = discovery_app
-    res = registry.call("eplan_export_pdf_project", {})
+    res = registry.call("eplan_export_pdf_project", {},
+                        acknowledge_risks=["destructive"])
     assert res["success"] is False
     assert "export_file" in res["error"]
     assert res["required_parameters"] == ["export_file"]
@@ -291,7 +295,8 @@ def test_call_reports_missing_required_argument(discovery_app):
 
 def test_call_rejects_non_object_arguments(discovery_app):
     _, registry = discovery_app
-    res = registry.call("eplan_export_pdf_project", ["C:/a.pdf"])
+    res = registry.call("eplan_export_pdf_project", ["C:/a.pdf"],
+                        acknowledge_risks=["destructive"])
     assert res["success"] is False
     assert "arguments must be an object" in res["error"]
 
@@ -305,7 +310,8 @@ def test_call_wraps_a_raising_tool_instead_of_propagating(discovery_app, monkeyp
         raise RuntimeError("kaboom")
 
     monkeypatch.setattr(actions, "export_pdf_project", boom)
-    res = registry.call("eplan_export_pdf_project", {"export_file": "C:/a.pdf"})
+    res = registry.call("eplan_export_pdf_project", {"export_file": "C:/a.pdf"},
+                        acknowledge_risks=["destructive"])
     assert res == {"success": False, "tool": "eplan_export_pdf_project",
                    "error": "kaboom"}
 
@@ -337,7 +343,14 @@ def test_extension_tools_are_searchable_in_discovery_mode(server, tmp_path):
     assert "dsc_special_widget_probe" in registry
     hits = [t["name"] for t in registry.search("flurbulator")["tools"]]
     assert hits == ["dsc_special_widget_probe"]
-    assert registry.call("dsc_special_widget_probe") == {"success": True}
+    # An undeclared extension tool is classified conservatively, so discovery
+    # requires every risk acknowledgement before dispatch.
+    assert registry.call("dsc_special_widget_probe")["success"] is False
+    assert registry.call(
+        "dsc_special_widget_probe",
+        acknowledge_risks=["changesProject", "changesEplan", "runsCode",
+                           "destructive", "openWorld"],
+    ) == {"success": True}
 
 
 def test_extension_tools_still_publish_in_full_mode(server, tmp_path):
@@ -406,7 +419,7 @@ def test_strip_preserves_informative_defaults(server, monkeypatch):
 
 
 def test_strip_saves_a_meaningful_share_of_the_schema_bytes(server, monkeypatch):
-    """Guards the measured saving: if FastMCP stops emitting the boilerplate or
+    """Guards the measured saving: if MCPServer stops emitting the boilerplate or
     the pass silently breaks, this fails instead of quietly saving nothing."""
     monkeypatch.setenv("EPLAN_MCP_KEEP_SCHEMA_TITLES", "1")
     before = _schema_chars(server.build_app("full")[0])
@@ -429,11 +442,8 @@ def test_stripped_tool_behaves_identically_to_unstripped(server, monkeypatch):
     and without the strip. That equivalence is the real invariant - assert it
     directly rather than guessing at any one error shape.
 
-    Note a PRE-EXISTING FastMCP behaviour this pins down: an unknown argument is
-    silently DROPPED, not rejected, in both modes. That is not caused by the
-    strip (verified here by comparing the two), but it is why
-    catalog.action_run does its own parameter validation instead of trusting
-    the schema layer.
+    Unknown arguments are rejected by SDK 2.x validation in both modes; the
+    strip must not change that observable behaviour either.
     """
     loop = asyncio.new_event_loop()
     try:
@@ -443,10 +453,13 @@ def test_stripped_tool_behaves_identically_to_unstripped(server, monkeypatch):
             else:
                 monkeypatch.delenv("EPLAN_MCP_KEEP_SCHEMA_TITLES", raising=False)
             app, _, _ = server.build_app("full")
-            good = loop.run_until_complete(app._tool_manager.call_tool(
+            good = loop.run_until_complete(app.call_tool(
                 "eplan_action_catalog", {"search": "backup", "limit": 2}))
-            unknown = loop.run_until_complete(app._tool_manager.call_tool(
-                "eplan_action_catalog", {"no_such_argument": 1}))
+            try:
+                unknown = loop.run_until_complete(app.call_tool(
+                    "eplan_action_catalog", {"no_such_argument": 1}))
+            except Exception as e:  # protocol handler turns this into isError
+                unknown = f"{type(e).__name__}: {e}"
             return str(good), str(unknown)
 
         kept = run(True)
@@ -466,9 +479,9 @@ def test_prune_does_not_delete_a_parameter_literally_named_title(server):
     keyword). A tool parameter literally named `title` had its entire schema
     entry deleted from `properties` while `required` still named it.
     """
-    from mcp.server.fastmcp import FastMCP
+    from mcp.server import MCPServer
 
-    app = FastMCP("prune-test")
+    app = MCPServer("prune-test")
 
     @app.tool()
     def rename_page(title: str, page_name: str = "=A1") -> dict:

@@ -3,7 +3,7 @@ import asyncio
 import json
 import os
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
 from mcp_server import server
 import script_tools
@@ -28,7 +28,7 @@ def _lib(tmp_path, monkeypatch, prefix="acme_"):
 def test_scripts_are_indexed_but_not_published_by_default(tmp_path, monkeypatch):
     _lib(tmp_path, monkeypatch)
     monkeypatch.delenv("EPLAN_MCP_SCRIPT_TOOLS", raising=False)
-    app, reg = FastMCP("t"), ToolRegistry()
+    app, reg = MCPServer("t"), ToolRegistry()
     names = script_tools.register(app, reg, "discovery", server.register_actions)
     assert "acme_count_pages" in reg.hidden_names()           # searchable in discovery mode
     assert "acme_count_pages" in names and "acme_fix_things" in names and "acme_not_me" not in names
@@ -39,14 +39,14 @@ def test_scripts_are_indexed_but_not_published_by_default(tmp_path, monkeypatch)
 def test_published_tools_mirror_the_header(tmp_path, monkeypatch):
     _lib(tmp_path, monkeypatch)
     monkeypatch.setenv("EPLAN_MCP_SCRIPT_TOOLS", "publish")
-    app, reg = FastMCP("t"), ToolRegistry()
+    app, reg = MCPServer("t"), ToolRegistry()
     script_tools.register(app, reg, "full", server.register_actions)
     count = app._tool_manager._tools["acme_count_pages"]
     props = count.parameters["properties"]
     assert set(props) >= {"page", "limit", "project", "dry_run"}
     assert "limit" in count.parameters.get("required", [])
-    assert count.annotations.readOnlyHint is False            # no @writes line: may write
-    assert app._tool_manager._tools["acme_fix_things"].annotations.readOnlyHint is False
+    assert count.annotations.read_only_hint is False            # no @writes line: may write
+    assert app._tool_manager._tools["acme_fix_things"].annotations.read_only_hint is False
 
 
 def test_read_only_needs_an_explicit_writes_false_and_no_unsafe(tmp_path, monkeypatch):
@@ -55,12 +55,12 @@ def test_read_only_needs_an_explicit_writes_false_and_no_unsafe(tmp_path, monkey
     (lib / "ro_unsafe.cs").write_text("// @tool ro_unsafe\n// @writes false\n// @unsafe\nreturn 1;",
                                       encoding="utf-8")
     monkeypatch.setenv("EPLAN_MCP_SCRIPT_TOOLS", "publish")
-    app, reg = FastMCP("t"), ToolRegistry()
+    app, reg = MCPServer("t"), ToolRegistry()
     script_tools.register(app, reg, "full", server.register_actions)
     tools = app._tool_manager._tools
-    assert tools["acme_ro"].annotations.readOnlyHint is True
+    assert tools["acme_ro"].annotations.read_only_hint is True
     unsafe = tools["acme_ro_unsafe"].annotations
-    assert unsafe.readOnlyHint is False and unsafe.destructiveHint is True
+    assert unsafe.read_only_hint is False and unsafe.destructive_hint is True
 
 
 def test_a_bad_script_is_skipped_not_fatal(tmp_path, monkeypatch, capsys):
@@ -72,7 +72,7 @@ def test_a_bad_script_is_skipped_not_fatal(tmp_path, monkeypatch, capsys):
     (lib / "clash.cs").write_text("// @tool clash\n// @arg project string\nreturn 1;", encoding="utf-8")
     (lib / "under.cs").write_text("// @tool under\n// @arg _x string\nreturn 1;", encoding="utf-8")
     monkeypatch.setenv("EPLAN_MCP_SCRIPT_TOOLS", "publish")
-    app, reg = FastMCP("t"), ToolRegistry()
+    app, reg = MCPServer("t"), ToolRegistry()
     names = script_tools.register(app, reg, "full", server.register_actions)
     assert "acme_count_pages" in names
     for bad in ("acme_binary", "acme_badarg", "acme_dup", "acme_clash", "acme_under"):
@@ -87,7 +87,7 @@ def test_published_tool_calls_script_run_with_the_args(tmp_path, monkeypatch):
     monkeypatch.setenv("EPLAN_MCP_SCRIPT_TOOLS", "publish")
     seen = {}
     monkeypatch.setattr(scripthost, "script_run", lambda **kw: seen.update(kw) or {"ok": True})
-    app, reg = FastMCP("t"), ToolRegistry()
+    app, reg = MCPServer("t"), ToolRegistry()
     script_tools.register(app, reg, "full", server.register_actions)
     out = asyncio.run(app.call_tool("acme_count_pages", {"limit": 3, "project": "x.elk"}))
     assert seen["script"] == os.path.join(str(lib), "count.cs")
@@ -109,7 +109,7 @@ def test_resources(tmp_path, monkeypatch):
     run = tmp_path / "runs" / "20261110" / "abc123"
     run.mkdir(parents=True)
     (run / "result.json").write_text('{"ok": true}', encoding="utf-8")
-    app = FastMCP("t")
+    app = MCPServer("t")
     uris = script_tools.register_resources(app)
     assert "eplan-help://scripting-guide" in uris
 
@@ -133,7 +133,7 @@ def test_server_instructions_name_real_tools():
     """The instructions are the one thing a client keeps when every tool is deferred, so every
     tool they name must exist."""
     import re
-    app, registry, _ = server.build_app("full", app=FastMCP("t", instructions=server.SERVER_INSTRUCTIONS))
+    app, registry, _ = server.build_app("full", app=MCPServer("t", instructions=server.SERVER_INSTRUCTIONS))
     # eplan_live_* is a family, and the eplan_tools_* meta-tools exist only in discovery mode.
     named = {n for n in re.findall(r"\beplan_[a-z_]*[a-z]\b", server.SERVER_INSTRUCTIONS)
              if n != "eplan_tools_search"}
@@ -175,7 +175,7 @@ def _public_tools(monkeypatch):
     monkeypatch.setattr(scripthost, "_dir_prefix", {})
     monkeypatch.setenv("EPLAN_MCP_EXTENSIONS", "")
     monkeypatch.setenv("EPLAN_MCP_SCRIPT_TOOLS", "publish")
-    app, reg = FastMCP("t"), ToolRegistry()
+    app, reg = MCPServer("t"), ToolRegistry()
     names = script_tools.register(app, reg, "full", server.register_actions)
     return app, names
 
@@ -199,11 +199,11 @@ def test_public_write_tools_default_to_dry_run_and_require_their_scope(monkeypat
         assert props["dry_run"].get("default") is writes, name
         assert required <= set(tool.parameters.get("required", [])), name
         if writes:
-            assert tool.annotations.readOnlyHint is False, name  # may write: never auto-approved
+            assert tool.annotations.read_only_hint is False, name  # may write: never auto-approved
             assert tool.meta["canary-ecad/eplan"]["changesProject"] is True, name
             assert "dry_run: True (default)" in tool.description
         else:
-            assert tool.annotations.readOnlyHint is True, name
+            assert tool.annotations.read_only_hint is True, name
 
 
 def test_public_write_tool_sends_dry_run_unless_told_otherwise(monkeypatch):

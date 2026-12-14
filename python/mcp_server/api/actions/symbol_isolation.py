@@ -530,6 +530,6 @@ def assert_isolation(require_root: str = None, protected_roots: list = None,
 # Flags for tool_annotations: the redirect is an EPLAN setting ($(MD_SYMBOLS)).
 scratch_symbols_status.__tool_flags__ = "read"
 assert_isolation.__tool_flags__ = "read"
-scratch_symbols_create.__tool_flags__ = "eplan"
+scratch_symbols_create.__tool_flags__ = "eplan destructive"
 scratch_symbols_purge.__tool_flags__ = "eplan destructive"
 scratch_symbols_restore.__tool_flags__ = "eplan destructive"

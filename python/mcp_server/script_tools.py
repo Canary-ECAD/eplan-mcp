@@ -27,12 +27,13 @@ import inspect
 import os
 import sys
 import types
+from typing import Literal
 
 from api.actions import scripthost
 
 RESERVED = ("project", "dry_run", "budget_seconds", "wait_seconds")
 
-_TYPES = {"string": str, "int": int, "number": float, "bool": bool, "list": list, "enum": str}
+_TYPES = {"string": str, "int": int, "number": float, "bool": bool, "list": list}
 
 
 def _parse_arg(spec: str) -> dict:
@@ -68,7 +69,12 @@ def make_tool(path: str, header: dict):
                          % (", ".join(reserved), ", ".join(RESERVED)))
     params = []
     for a in args:
-        py_type = _TYPES.get(a["type"], str)
+        if a["type"] == "enum" and a.get("choices"):
+            # Publish the choices as a real JSON Schema enum, not only as
+            # prose in the description.
+            py_type = Literal.__getitem__(tuple(a["choices"]))
+        else:
+            py_type = _TYPES.get(a["type"], str)
         default = inspect.Parameter.empty if a["required"] else a["default"]
         params.append(inspect.Parameter(a["name"], inspect.Parameter.KEYWORD_ONLY,
                                         default=default, annotation=py_type if a["required"] else py_type | None))
@@ -103,8 +109,12 @@ def make_tool(path: str, header: dict):
     tool.__name__ = header.get("tool") or "script"
     # Flags for tool_annotations, from the header: a writer changes the project; one that also
     # uses unsafe calls (outside the write guard) may change anything in it.
-    tool.__tool_flags__ = ("read" if read_only else
-                           "project destructive" if "unsafe" in header else "project")
+    # Every library tool executes C#; read-only means it does not write, not
+    # that no code runs.  Unsafe scripts escape the write guard, so they may
+    # also interact with entities outside the project.
+    tool.__tool_flags__ = ("read code" if read_only else
+                           "project code destructive network" if "unsafe" in header
+                           else "project code")
     return tool
 
 
@@ -129,7 +139,12 @@ def library():
 def register(app, registry, mode, register_fn):
     """Index (and, on opt-in, publish) one tool per library script."""
     publish = os.environ.get("EPLAN_MCP_SCRIPT_TOOLS", "").lower() == "publish"
-    taken = set(app._tool_manager._tools) if app is not None else set()
+    taken = set()
+    if app is not None:
+        try:
+            taken = set(app._tool_manager._tools)
+        except AttributeError:
+            taken = set()
     if registry is not None:
         taken |= set(registry.names())     # hidden (discovery-mode) tools count too
     by_prefix = {}
@@ -159,28 +174,33 @@ def register_resources(app):
     """Script sources, run results and the scripting guide as MCP resources: large data costs no
     context until the agent asks for it."""
 
-    @app.resource("eplan-script://library/{name}", mime_type="text/x-csharp",
+    @app.resource("eplan-script://library/{name}", name="eplan-script-library",
+                  title="EPLAN Library Script Source", mime_type="text/x-csharp",
                   description="Source of a library script (see eplan_script_list).")
     def library_source(name: str) -> str:
         path, source = scripthost._resolve_script(name)
         return source
 
-    @app.resource("eplan-script://runs/{run_id}/result", mime_type="application/json",
+    @app.resource("eplan-script://runs/{run_id}/result", name="eplan-script-run-result",
+                  title="EPLAN Script Run Result", mime_type="application/json",
                   description="Full result of a script run, including large results kept out of the reply.")
     def run_result(run_id: str) -> str:
         return scripthost.read_run_file(run_id, "result.json")
 
-    @app.resource("eplan-script://runs/{run_id}/data", mime_type="application/json",
+    @app.resource("eplan-script://runs/{run_id}/data", name="eplan-script-run-data",
+                  title="EPLAN Script Run Data", mime_type="application/json",
                   description="The large-result file of a run (result_file in the reply).")
     def run_data(run_id: str) -> str:
         return scripthost.read_run_file(run_id, "result_data.json")
 
-    @app.resource("eplan-script://runs/{run_id}/progress", mime_type="application/json",
+    @app.resource("eplan-script://runs/{run_id}/progress", name="eplan-script-run-progress",
+                  title="EPLAN Script Run Progress", mime_type="application/json",
                   description="Last progress a running script reported (ctx.Progress).")
     def run_progress(run_id: str) -> str:
         return scripthost.read_run_file(run_id, "progress.json")
 
-    @app.resource("eplan-help://scripting-guide", mime_type="text/markdown",
+    @app.resource("eplan-help://scripting-guide", name="eplan-scripting-guide",
+                  title="EPLAN Scripting Guide", mime_type="text/markdown",
                   description="How to write EPLAN scripts for the script host: ctx, headers, writes, helpers.")
     def scripting_guide() -> str:
         with open(os.path.join(scripthost.DOTNET_DIR, "SCRIPTING.md"), encoding="utf-8") as f:
