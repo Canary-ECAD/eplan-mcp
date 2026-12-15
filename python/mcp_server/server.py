@@ -12,7 +12,10 @@ Two registration modes, selected with EPLAN_MCP_MODE:
 
 Requirements:
 - EPLAN installed
-- pip install pythonnet "mcp<2"
+- pip install pythonnet "mcp>=2.3,<3"
+
+Protocol: MCP 2026-07-28 via the official Python SDK 2.x (MCPServer), with
+the SDK's legacy initialize compatibility for older clients.
 """
 
 import json
@@ -20,8 +23,10 @@ import os
 import sys
 import types
 import functools
+import inspect
 import anyio
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
+from mcp.server.caching import CacheHint
 from eplan_connection import get_manager, detect_installed_versions
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -33,13 +38,21 @@ sys.path.insert(0, os.path.join(SCRIPT_DIR, "api"))
 import api.actions as eplan_actions
 from api.actions import _project_cache
 from tool_registry import ToolRegistry, make_meta_tools, META_TOOL_NAMES
-from tool_annotations import TOOL_FLAGS, annotate
+from tool_annotations import TOOL_FLAGS, annotate, title_for_tool
+from tool_contract import (
+    OUTPUT_SCHEMA,
+    call_tool_result,
+    strict_arg_model,
+    strengthened_function,
+    validate_exclusive_arguments,
+)
+from http_transport import auth_config_from_env, http_config_from_env, run_http
 
 
 # ============================================================================
 # REGISTRATION MODE
 # ============================================================================
-# Every MCP request carries all tool definitions, so ~194 tools cost ~180k
+# Every MCP request carries all tool definitions, so hundreds of tools cost ~180k
 # characters (~45k tokens) per request. Discovery mode publishes only the tools
 # a session genuinely needs on turn one and hides the rest behind meta-tools.
 
@@ -128,56 +141,98 @@ def _is_published(tool_name, mode):
     return tool_name in DISCOVERY_CORE_TOOLS or tool_name in DISCOVERY_META_TOOLS
 
 
-def _threaded(f):
-    """Publish a blocking tool as an async one that runs on a worker thread.
+def _tool_metadata(tool_name, source=None, table=None):
+    """Annotations/meta/title shared by publication and discovery."""
+    annotations, meta = annotate(tool_name, source, table)
+    return annotations, meta, title_for_tool(tool_name)
 
-    FastMCP calls a plain function on its event loop, so one call stuck in
-    EPLAN (a modal dialog) froze the whole server: not even eplan_list_dialogs,
-    whose whole job is to explain the hang, could answer. EPLAN itself still
-    gets one call at a time (EPLANConnectionManager._exec_lock).
+
+def _mcp_wrapper(tool_name, func):
+    """Publish a blocking wrapper as a correct MCP tool result.
+
+    The wrapper carries the strengthened signature (enums/ranges/optional
+    types) so MCPServer generates the same schema discovery describes.  It
+    runs the implementation on a worker thread: one call stuck in EPLAN (a
+    modal dialog) must not freeze the server, because eplan_list_dialogs is
+    exactly the tool needed to explain that hang.  EPLAN itself still gets one
+    call at a time (EPLANConnectionManager._exec_lock).
+
+    The return value is always a CallToolResult with JSON text (backwards
+    compatible), structuredContent and isError derived from the shared
+    success/error envelope.
     """
+    strengthened = strengthened_function(tool_name, func)
 
-    @functools.wraps(f)
-    async def threaded_tool(*args, **kwargs):
-        return await anyio.to_thread.run_sync(functools.partial(f, *args, **kwargs))
+    @functools.wraps(func)
+    async def mcp_tool_wrapper(*args, **kwargs):
+        def run():
+            try:
+                bound = inspect.signature(strengthened).bind_partial(*args, **kwargs)
+                bound.apply_defaults()
+                arguments = dict(bound.arguments)
+            except Exception:
+                arguments = dict(kwargs)
+            exclusive_error = validate_exclusive_arguments(tool_name, arguments)
+            if exclusive_error:
+                return {"success": False, "error": exclusive_error}
+            try:
+                return func(*args, **kwargs)
+            except Exception as e:  # business/tool failure, not a protocol error
+                return {"success": False, "error": str(e)}
 
-    threaded_tool.__doc__ = f.__doc__ or ""
-    return threaded_tool
+        result = await anyio.to_thread.run_sync(run)
+        return call_tool_result(result)
+
+    mcp_tool_wrapper.__signature__ = inspect.signature(strengthened)
+    mcp_tool_wrapper.__annotations__ = dict(getattr(strengthened, "__annotations__", {}))
+    mcp_tool_wrapper.__doc__ = func.__doc__ or ""
+    return mcp_tool_wrapper
 
 
-def _json_wrapper(f):
-    """Wrap an action function so the MCP tool returns formatted JSON, on a
-    worker thread (see _threaded)."""
-
-    @functools.wraps(f)
-    def mcp_tool_wrapper(*args, **kwargs):
-        try:
-            res = f(*args, **kwargs)
-            return json.dumps(res, indent=2, ensure_ascii=False)
-        except Exception as e:
-            return json.dumps({"success": False, "error": str(e)}, indent=2)
-
-    mcp_tool_wrapper.__doc__ = f.__doc__ or ""
-    return _threaded(mcp_tool_wrapper)
+def _json_wrapper(func, tool_name=None):
+    """Backwards-compatible name for _mcp_wrapper (tests/extensions)."""
+    return _mcp_wrapper(tool_name or getattr(func, "__name__", "tool"), func)
 
 
-def _publish(app, tool_name, func, source=None, table=None):
+def _publish(app, tool_name, func, source=None, table=None, metadata=None):
     """
-    Register `func` as the MCP tool `tool_name`, with its annotations and EPLAN
-    facts from tool_annotations.py (`source` is the undecorated function, read
-    for the project argument). A tool the table doesn't know is published
-    without them.
+    Register `func` as the MCP tool `tool_name`, with title, annotations and
+    EPLAN facts from tool_annotations.py (`source` is the undecorated
+    function, read for the project argument).
     """
-    annotations, meta = annotate(tool_name, source or func, table)
-    extra = {"annotations": annotations, "meta": meta} if annotations else {}
-    app.tool(name=tool_name, **extra)(func)
+    annotations, meta, title = metadata or _tool_metadata(tool_name, source or func, table)
+    app.tool(
+        name=tool_name,
+        title=title,
+        annotations=annotations,
+        meta=meta,
+        structured_output=True,
+    )(_mcp_wrapper(tool_name, func))
+    # MCPServer derives a generic object schema from dict[str, Any].  Replace
+    # it with the shared envelope schema every tool actually returns.  This is
+    # the one deliberate use of SDK internals here; if they move, the generic
+    # schema remains valid and registration must not fail.
+    try:
+        internal = app._tool_manager._tools[tool_name]
+        internal.fn_metadata.output_schema = json.loads(json.dumps(OUTPUT_SCHEMA))
+        # Reject typo'd arguments instead of silently dropping them.  Tools
+        # with a genuine **kwargs tail keep the SDK model.
+        if not any(p.kind is inspect.Parameter.VAR_KEYWORD
+                   for p in inspect.signature(func).parameters.values()):
+            strict = strict_arg_model(internal.fn_metadata.arg_model)
+            internal.fn_metadata.arg_model = strict
+            internal.parameters = strict.model_json_schema()
+            internal.parameters["additionalProperties"] = False
+    except Exception:
+        pass
+    return annotations, meta, title
 
 
 # ============================================================================
 # CONNECTION MANAGEMENT (Shared / Version-Agnostic)
 # ============================================================================
 # These are plain functions; _register_core() attaches them to an app so the
-# same definitions can be published on a fresh FastMCP instance (tests, and the
+# same definitions can be published on a fresh MCPServer instance (tests, and the
 # two modes) instead of being frozen by a decorator at import time.
 
 def eplan_status() -> str:
@@ -404,12 +459,14 @@ def _register_core(app, registry, mode):
     for tool_name in _CORE_TOOLS:
         func = getattr(this_module, tool_name)
         published = _is_published(tool_name, mode)
+        metadata = _tool_metadata(tool_name, func)
         registry.add(tool_name, this_module, tool_name, prefix="eplan_",
-                     published=published)
+                     published=published, annotations=metadata[0],
+                     meta=metadata[1], title=metadata[2])
         if published:
-            # Registered raw (not through _json_wrapper): these already return
-            # a JSON string, exactly as they did when they were decorated.
-            _publish(app, tool_name, _threaded(func), source=func)
+            # Core tools return JSON strings; _mcp_wrapper decodes them into
+            # structuredContent and marks success:false as isError.
+            _publish(app, tool_name, func, source=func, metadata=metadata)
 
 
 # ============================================================================
@@ -448,14 +505,16 @@ def register_actions(actions_module, prefix="eplan_", app=None, registry=None, m
             continue        # see OPT_IN_TOOLS: not registered, so not callable in any mode
         published = publish and _is_published(tool_name, mode)
 
+        metadata = _tool_metadata(tool_name, func, table)
         if registry is not None:
             # Store (module, attr) rather than the function object so the
             # registry follows reloads and monkeypatching.
             registry.add(tool_name, actions_module, func_name, prefix=prefix,
-                         published=published)
+                         published=published, annotations=metadata[0],
+                         meta=metadata[1], title=metadata[2])
 
         if published and app is not None:
-            _publish(app, tool_name, _json_wrapper(func), source=func, table=table)
+            _publish(app, tool_name, func, source=func, table=table, metadata=metadata)
 
 
 # ============================================================================
@@ -549,7 +608,20 @@ Drives a running EPLAN Electric P8. Start with eplan_status (connection, version
 In discovery mode the rest is reached through eplan_tools_search / _describe / _call."""
 
 
-def build_app(mode="full", app=None, registry=None):
+SERVER_NAME = "eplan-mcp"
+SERVER_TITLE = "EPLAN MCP Server"
+SERVER_DESCRIPTION = (
+    "Drive EPLAN Electric P8 through typed MCP tools, discovery, C# scripts, "
+    "resources and safety annotations."
+)
+# No public package/release version is recorded in this checkout.  Do not
+# invent one: release builds set EPLAN_MCP_VERSION, local checkouts report
+# the explicit development version below (mirrored in server.json).
+SERVER_VERSION = os.environ.get("EPLAN_MCP_VERSION", "0.0.0-dev")
+SERVER_WEBSITE_URL = "https://covaga.dev"
+
+
+def build_app(mode="full", app=None, registry=None, http_config=None):
     """
     Build a fully registered server for `mode`.
 
@@ -558,7 +630,26 @@ def build_app(mode="full", app=None, registry=None):
     second, independent instance without disturbing the live one.
     """
     mode = _resolve_mode(mode)
-    app = app if app is not None else FastMCP("EPLAN MCP Server", instructions=SERVER_INSTRUCTIONS)
+    if app is None:
+        auth_config = http_config if http_config is not None else auth_config_from_env()
+        app = MCPServer(
+            SERVER_NAME,
+            title=SERVER_TITLE,
+            description=SERVER_DESCRIPTION,
+            instructions=SERVER_INSTRUCTIONS,
+            website_url=SERVER_WEBSITE_URL,
+            version=SERVER_VERSION,
+            token_verifier=auth_config.token_verifier() if auth_config else None,
+            auth=auth_config.auth_settings() if auth_config else None,
+            cache_hints={
+                "server/discover": CacheHint(ttl_ms=300_000, scope="private"),
+                "tools/list": CacheHint(ttl_ms=300_000, scope="private"),
+                "resources/list": CacheHint(ttl_ms=300_000, scope="private"),
+                "resources/templates/list": CacheHint(ttl_ms=300_000, scope="private"),
+                "prompts/list": CacheHint(ttl_ms=300_000, scope="private"),
+                "resources/read": CacheHint(ttl_ms=0, scope="private"),
+            },
+        )
     registry = registry if registry is not None else ToolRegistry()
 
     _register_core(app, registry, mode)
@@ -598,8 +689,10 @@ def build_app(mode="full", app=None, registry=None):
         meta_ns = types.SimpleNamespace(**meta)
         for attr, func in meta.items():
             tool_name = "eplan_" + attr
-            registry.add(tool_name, meta_ns, attr, prefix="eplan_", published=True)
-            _publish(app, tool_name, _json_wrapper(func), source=func)
+            metadata = _tool_metadata(tool_name, func)
+            registry.add(tool_name, meta_ns, attr, prefix="eplan_", published=True,
+                         annotations=metadata[0], meta=metadata[1], title=metadata[2])
+            _publish(app, tool_name, func, source=func, metadata=metadata)
 
     strip_schema_boilerplate(app)
 
@@ -610,7 +703,7 @@ def strip_schema_boilerplate(app):
     """
     Delete zero-information keys from the generated JSON schemas.
 
-    Pydantic (via FastMCP) auto-generates a "title" for every schema node -
+    Pydantic (via MCPServer) auto-generates a "title" for every schema node -
     export_file becomes "Export File", and the root gets
     "export_pdf_pagesArguments" - and emits "default": null for every optional
     argument. None of it tells the model anything the key name and the absence
@@ -622,10 +715,9 @@ def strip_schema_boilerplate(app):
     (non-null) defaults are preserved.
 
     Safe because Tool.parameters is only ever serialised out to the client -
-    argument validation goes through Tool.fn_metadata.call_fn_with_arg_validation,
-    not through this dict. There is no public FastMCP option for this in
-    mcp 1.28.x (its StrictJsonSchema generator is wired only into *output*
-    schemas), hence the post-registration pass.
+    argument validation goes through FuncMetadata, not through this dict.
+    The shared output schema is pruned the same way.  Tool titles are not
+    schema nodes and are never touched.
 
     Set EPLAN_MCP_KEEP_SCHEMA_TITLES=1 to skip it if a client ever turns out to
     depend on the titles.
@@ -672,16 +764,17 @@ def strip_schema_boilerplate(app):
     removed = 0
     try:
         tools = app._tool_manager._tools
-    except AttributeError:  # FastMCP internals moved; not worth crashing over
+    except AttributeError:  # MCPServer internals moved; not worth crashing over
         return 0
 
     for tool in tools.values():
-        schema = getattr(tool, "parameters", None)
-        if not isinstance(schema, dict):
-            continue
-        before = len(json.dumps(schema))
-        prune(schema)
-        removed += before - len(json.dumps(schema))
+        for schema in (getattr(tool, "parameters", None),
+                       getattr(getattr(tool, "fn_metadata", None), "output_schema", None)):
+            if not isinstance(schema, dict):
+                continue
+            before = len(json.dumps(schema))
+            prune(schema)
+            removed += before - len(json.dumps(schema))
     return removed
 
 
@@ -717,24 +810,25 @@ if __name__ == "__main__":
 
     # Transport selection: stdio (default) or streamable-http for running the
     # server on the EPLAN machine and connecting from another machine
-    # (e.g. through an SSH tunnel). The server has no authentication of its
-    # own - only bind beyond localhost on a trusted network.
+    # (e.g. through an SSH tunnel).  HTTP always validates Host/Origin.
+    # Loopback may run without a token for the tunnel workflow; any
+    # non-loopback bind requires EPLAN_MCP_HTTP_TOKEN, and wildcard binds
+    # also require an explicit Host allow-list.  See http_transport.py.
     _HTTP_TRANSPORTS = {"http", "streamable-http", "streamable_http"}
     _STDIO_TRANSPORTS = {"stdio", ""}
     transport = os.environ.get("MCP_TRANSPORT", "stdio").strip().lower()
 
     if transport in _HTTP_TRANSPORTS:
-        raw_port = os.environ.get("MCP_PORT", "8321")
         try:
-            port = int(raw_port)
-            if not (0 < port < 65536):
-                raise ValueError
-        except ValueError:
-            sys.exit(f"MCP_PORT must be an integer in 1..65535, got {raw_port!r}")
-        mcp.settings.host = os.environ.get("MCP_HOST", "127.0.0.1")
-        mcp.settings.port = port
-        _log(f"Transport: streamable-http on {mcp.settings.host}:{mcp.settings.port}")
-        mcp.run(transport="streamable-http")
+            http_config = http_config_from_env()
+        except ValueError as e:
+            sys.exit(str(e))
+        _log(f"Transport: streamable-http on {http_config.host}:{http_config.port}/mcp")
+        _log("HTTP auth: " + ("bearer token required" if http_config.token else
+                               "none (loopback bind only)"))
+        _log(f"HTTP allowed hosts: {', '.join(http_config.allowed_hosts)}")
+        _log(f"HTTP allowed origins: {', '.join(http_config.allowed_origins) or '(none; Origin headers rejected)'}")
+        run_http(mcp, http_config)
     elif transport in _STDIO_TRANSPORTS:
         mcp.run()
     else:

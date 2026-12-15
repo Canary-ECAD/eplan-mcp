@@ -1,5 +1,14 @@
 # MCP token cost: measurement and plan
 
+> **Current snapshot (MCP 2026-07-28 / SDK 2.x):** full mode publishes 282
+> tools by default (288 with opt-ins). Summing name + description + input
+> schema gives 378,594 chars (~94,648 tokens) stripped, or 425,570 chars with
+> schema titles kept. Discovery publishes 16 tools / 22,055 chars (~5,514
+> tokens) and indexes 310 tools by default. Titles, annotations, `_meta` and
+> output schemas add further wire bytes. The detailed census below is the
+> historical 199-tool measurement that motivated schema stripping and
+> discovery mode; do not quote its counts as current.
+
 How much context this server costs a model, where the bytes are, and which
 reductions are worth doing. Every number here was measured against this repo,
 not estimated.

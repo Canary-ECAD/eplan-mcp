@@ -3,10 +3,18 @@
 Remote control of **EPLAN Electric P8** from an LLM (e.g. Claude) via MCP (Model Context Protocol).
 
 The server connects to a running EPLAN instance through the EPLAN Remote Client API
-(pythonnet / CLR) and exposes **199 MCP tools** in the default `full` mode: 8 connection/utility
-tools, **187 `eplan_*` action tools** (183 typed wrappers plus the 4
-action-catalog/dispatch tools), and **4 Asset Administration Shell tools**
-(`aas_*`) for AAS/AASX digital-twin export and import.
+(pythonnet / CLR) and exposes **282 MCP tools** in the default `full` mode
+(**288** with the six opt-in tools enabled): 8 connection/utility tools,
+270 `eplan_*` action/script/catalog tools by default (276 with opt-ins), and
+**4 Asset Administration Shell tools** (`aas_*`) for AAS/AASX digital-twin
+export and import.
+
+Protocol: **MCP 2026-07-28** via the official Python SDK 2.x (`MCPServer`),
+with legacy `initialize` compatibility for older clients. Tools carry titles,
+annotations, strengthened input schemas (`additionalProperties: false`, enums
+and ranges where known) and a shared output schema. Failures are MCP
+`isError` results with `structuredContent`, while retaining JSON text with the
+`success`/`error` envelope for compatibility.
 
 The EPLAN version is **auto-detected** (newest installed under
 `C:\Program Files\EPLAN\Platform`); the LLM can override it per session via
@@ -29,7 +37,7 @@ silent, prevents blocking dialogs, and reads return values back from the
 ## Architecture
 
 ```
-LLM (Claude)  -->  MCP Protocol  -->  FastMCP Server (server.py)
+LLM (Claude)  -->  MCP Protocol  -->  MCPServer (server.py)
                                            |
                                            v
                                   C# Script Generator
@@ -92,7 +100,7 @@ python/
 
 - **EPLAN Electric P8** installed (2024, 2025, 2026, or 2027)
 - **Python 3.10+** (64-bit, to match EPLAN's process)
-- Dependencies (`pythonnet`, `mcp<2`, `basyx-python-sdk` for the `aas_*` tools)
+- Dependencies (`pythonnet`, `mcp>=2.3,<3`, `basyx-python-sdk` for the `aas_*` tools)
   are installed into the server's own `.venv` by `install.py`
 
 ---
@@ -110,7 +118,7 @@ never depends on whichever `python` is first on `PATH`. Re-run it to upgrade.
 Extra arguments are passed to `claude mcp add`, e.g.
 `python install.py -e EPLAN_MCP_MODE=discovery`.
 
-By default the server publishes every tool. If the ~49,000 tokens of tool
+By default the server publishes every tool. If the ~95,000 tokens of tool
 definitions per request matter to you, set `EPLAN_MCP_MODE=discovery` — see
 [Discovery mode](#discovery-mode-eplan_mcp_mode).
 
@@ -139,17 +147,41 @@ $env:MCP_PORT      = "8321"      # default
 python YOUR_PATH\python\mcp_server\server.py
 ```
 
-**On your machine**, tunnel the port (the server has no authentication — do
-not expose it beyond localhost/a trusted network) and register it:
+**On your machine**, tunnel the port and register it. Loopback HTTP validates
+Host/Origin and may run without a token because the SSH tunnel is the access
+control:
 
 ```bash
 ssh -L 8321:localhost:8321 user@eplan-host   # keep open
 claude mcp add --transport http eplan http://localhost:8321/mcp
 ```
 
-Everything else (remoting setting in EPLAN, `connect to eplan`, all 199
-tools) works exactly as in the local setup, because from the server's point
-of view EPLAN *is* local.
+Everything else (remoting setting in EPLAN, `connect to eplan`, all tools)
+works exactly as in the local setup, because from the server's point of view
+EPLAN *is* local.
+
+### HTTP security
+
+Stdio is the default. Streamable HTTP always enables DNS-rebinding protection
+with explicit Host/Origin allow-lists, a 4 MiB default request-body limit,
+bounded sessions and a per-client rate limit (120 requests/minute by default).
+
+- **Loopback bind** (`127.0.0.1`, `localhost`, `::1`): token optional; use an
+  SSH tunnel as above.
+- **Non-loopback bind**: refuses to start unless `EPLAN_MCP_HTTP_TOKEN` is set
+  to a long random bearer token (at least 24 characters). Clients send
+  `Authorization: Bearer <token>`.
+- **Wildcard bind** (`0.0.0.0` / `::`): also requires
+  `EPLAN_MCP_HTTP_ALLOWED_HOSTS`, e.g.
+  `eplan-pc.local:*,192.168.1.20:*`.
+- `EPLAN_MCP_HTTP_ALLOWED_ORIGINS` sets browser Origin allow-list values.
+  With a non-loopback bind and no explicit origins, Origin headers are
+  rejected; ordinary non-browser MCP clients send none.
+- `EPLAN_MCP_HTTP_RATE_LIMIT_PER_MINUTE` and
+  `EPLAN_MCP_HTTP_MAX_BODY_BYTES` override the limits.
+
+Do not expose this server directly to the internet. A bearer token is not a
+substitute for TLS and network access control; prefer loopback + SSH tunnel.
 
 ---
 
@@ -163,10 +195,10 @@ request. `strip_schema_boilerplate()` removes them after registration.
 
 | | tools | chars | ~tokens |
 |---|---:|---:|---:|
-| before | 199 | 197,369 | 49,342 |
-| after | 199 | 166,101 | 41,525 |
+| before | 282 | 425,570 | 106,392 |
+| after | 282 | 378,594 | 94,648 |
 
-31,268 characters, ~15.8%, with no loss of meaning — informative defaults
+46,976 characters, ~11.0%, with no loss of meaning — informative defaults
 (`0`, `false`, `""`) are kept. It is safe because `Tool.parameters` is only
 serialised out to the client; validation and dispatch go through
 `Tool.fn_metadata`. A test asserts behaviour is byte-identical with and without
@@ -176,7 +208,7 @@ Set `EPLAN_MCP_KEEP_SCHEMA_TITLES=1` to disable it.
 
 Note that Claude Code already defers tool schemas — it shows the model a name
 list and loads a schema on demand — so there the practical cost of this server is
-around 1,800 tokens, not 49,000. The strip still helps there, because it shrinks
+far fewer tokens than the full list. The strip still helps there, because it shrinks
 each schema that gets loaded. See `../TOKEN_COST.md` for the full measurement.
 
 ## The action trace (`EPLAN_MCP_LOG_DIR`)
@@ -270,15 +302,15 @@ model has done anything:
 
 | Mode | Tools published | Definition characters | Approx. tokens |
 |------|-----------------|-----------------------|----------------|
-| `full` (default) | 199 | 197,369 | ~49,300 |
-| `discovery` | 13 | 14,275 | ~3,600 |
+| `full` (default) | 282 | 378,594 | ~94,600 |
+| `discovery` | 16 | 22,055 | ~5,500 |
 
-**92.8% smaller.** (Snapshot measurement - the full-mode figure grows with
-every new wrapper, the discovery figure does not. Measured by summing
+**94.2% smaller.** Discovery indexes 310 tools by default (282 full-mode
+tools + 3 meta-tools + 25 library scripts), or 316 with opt-ins enabled.
+Snapshot measurement by summing
 `len(name) + len(description) + len(json.dumps(input_schema))` over the tools
-the server actually registers. The same measurement at the 194-tool state that
-prompted this feature was 179,881 characters against 14,275, i.e. 92.1%
-saved - the ratio is stable because the hidden tier is what grows.)
+the server actually registers; titles, annotations, `_meta` and output schemas
+add further wire bytes in both modes.
 
 ### What `discovery` publishes
 
@@ -291,11 +323,11 @@ saved - the ratio is stable because the hidden tier is what grows.)
 
 | Meta-tool | Purpose |
 |-----------|---------|
-| `eplan_tools_search(query, limit)` | Find hidden tools by name or by words in their documentation. Returns name + one-line summary + **parameter names only** (never a full schema - that would rebuild the problem). Always reports `total_matches`, the true count, even when the list is truncated. With no `query` it returns a grouped overview by source module. |
-| `eplan_tools_describe(names)` | Full signature, full docstring and per-parameter details for one name or a list of them. An unknown name comes back with near-matches instead of a bare error. |
-| `eplan_tools_call(name, arguments)` | Invoke a hidden tool. The argument keys are validated against the function's real signature first, so a typo is refused with the list of valid parameter names rather than silently dropped. Returns exactly what the tool would have returned directly. |
+| `eplan_tools_search(query, limit)` | Find hidden tools by name or by words in their documentation. Returns name, title, one-line summary, **parameter names only**, annotations, EPLAN facts and `required_acknowledgements` (never a full schema - that would rebuild the problem). Always reports `total_matches`, the true count, even when the list is truncated. With no `query` it returns a grouped overview by source module. |
+| `eplan_tools_describe(names)` | Full signature, docstring, per-parameter details, strengthened `inputSchema`, shared `outputSchema`, annotations, facts and required acknowledgements for one name or a list of them. An unknown name comes back with near-matches instead of a bare error. |
+| `eplan_tools_call(name, arguments, acknowledge_risks)` | Invoke a hidden tool. Argument keys/types are validated against the strengthened signature first, so a typo or out-of-range value is refused. Every `required_acknowledgements` token from search/describe must be copied into `acknowledge_risks`, making destructive/code/project/open-world calls explicit in the generic dispatcher arguments. Returns the same `success`/`error` object directly, with MCP `isError`/`structuredContent`. |
 
-Everything else - the ~180 typed action wrappers, the `aas_*` tools,
+Everything else - the typed action wrappers, library scripts, the `aas_*` tools,
 `eplan_test`, `eplan_list_extensions` and any `EPLAN_MCP_EXTENSIONS` tools -
 stays fully usable, it just stops costing tokens on every turn. Extension packs
 become *searchable* rather than separately published, so a large private
@@ -329,7 +361,7 @@ the server from starting.
 Discovery mode buys the token saving with **one extra round-trip**: the model
 must call `eplan_tools_search` (and usually `eplan_tools_describe`) before it
 can call a wrapper, instead of seeing the tool up front. That is one or two
-cheap calls per new task, against ~49,000 tokens on every request. It also
+cheap calls per new task, against ~95,000 tokens on every request. It also
 means a tool the model never looks for is a tool it never learns exists, so
 `full` remains the right choice for short sessions, for clients with generous
 context, or when you want the model to browse the surface unprompted.

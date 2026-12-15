@@ -109,7 +109,7 @@ def test_watch_stop(ps):
 def test_ui_drive_is_not_marked_read_only():
     from tool_annotations import annotate
     annotations, _ = annotate("eplan_ui_drive", ui.ui_drive)
-    assert annotations.readOnlyHint is False and annotations.destructiveHint is True
+    assert annotations.read_only_hint is False and annotations.destructive_hint is True
 
 
 def test_watch_id_is_checked_through_ui_drive_too(ps):

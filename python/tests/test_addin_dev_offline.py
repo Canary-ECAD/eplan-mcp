@@ -128,8 +128,8 @@ def test_update_falls_back_to_the_scanned_names(repo, monkeypatch):
 def test_deploying_tools_carry_a_destructive_hint():
     from tool_annotations import annotate
     for f in (addin_dev.addin_deploy, addin_dev.addin_update):
-        assert annotate("eplan_" + f.__name__, f)[0].destructiveHint is True
-    assert annotate("eplan_list_addin_actions", addin_dev.list_addin_actions)[0].readOnlyHint is True
+        assert annotate("eplan_" + f.__name__, f)[0].destructive_hint is True
+    assert annotate("eplan_list_addin_actions", addin_dev.list_addin_actions)[0].read_only_hint is True
 
 
 def test_published_tools_refuse_a_manifest_path(repo, monkeypatch):
@@ -155,4 +155,4 @@ def test_update_neither_deploys_nor_restarts_by_default(repo, monkeypatch):
 def test_build_is_not_read_only():
     from tool_annotations import annotate
     annotations, meta = annotate("eplan_addin_build", addin_dev.addin_build)
-    assert annotations.readOnlyHint is False and next(iter(meta.values()))["runsCode"] is True
+    assert annotations.read_only_hint is False and next(iter(meta.values()))["runsCode"] is True

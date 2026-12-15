@@ -327,7 +327,7 @@ def addin_update(manifest: str, restart: bool = False, do_build: bool = True,
 
 # Flags for tool_annotations. A build runs MSBuild targets from the project: it may run build
 # code, so it is not read-only. Deploying overwrites the add-in EPLAN loads.
-addin_build.__tool_flags__ = "code"
-addin_deploy.__tool_flags__ = "code eplan destructive"
-addin_update.__tool_flags__ = "code eplan destructive"
+addin_build.__tool_flags__ = "code destructive network"
+addin_deploy.__tool_flags__ = "code eplan destructive network"
+addin_update.__tool_flags__ = "code eplan destructive network"
 list_addin_actions.__tool_flags__ = "read"

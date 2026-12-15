@@ -1,14 +1,39 @@
 {
   "mode": "full",
+  "outputSchema": {
+    "type": "object",
+    "additionalProperties": true,
+    "properties": {
+      "success": {
+        "type": "boolean"
+      },
+      "error": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "message": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
   "tools": [
     {
       "name": "aas_export_part",
+      "title": "AAS Export Part",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -17,12 +42,16 @@
     },
     {
       "name": "aas_export_project",
+      "title": "AAS Export Project",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -32,12 +61,16 @@
     },
     {
       "name": "aas_import_parts",
+      "title": "AAS Import Parts",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -46,12 +79,14 @@
     },
     {
       "name": "aas_inspect_package",
+      "title": "AAS Inspect Package",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -60,12 +95,14 @@
     },
     {
       "name": "eplan_action_catalog",
+      "title": "EPLAN Action Catalog",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -74,12 +111,14 @@
     },
     {
       "name": "eplan_action_describe",
+      "title": "EPLAN Action Describe",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -88,12 +127,19 @@
     },
     {
       "name": "eplan_action_run",
+      "title": "EPLAN Action Run",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": true,
@@ -102,12 +148,18 @@
     },
     {
       "name": "eplan_addin_build",
+      "title": "EPLAN Addin Build",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": true,
@@ -116,12 +168,19 @@
     },
     {
       "name": "eplan_addin_deploy",
+      "title": "EPLAN Addin Deploy",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": true,
@@ -130,12 +189,19 @@
     },
     {
       "name": "eplan_addin_update",
+      "title": "EPLAN Addin Update",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": true,
@@ -144,40 +210,52 @@
     },
     {
       "name": "eplan_api_describe",
+      "title": "EPLAN API Describe",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "runsCode"
+      ],
       "facts": {
         "changesProject": false,
-        "runsCode": false,
+        "runsCode": true,
         "changesEplan": false
       }
     },
     {
       "name": "eplan_api_types",
+      "title": "EPLAN API Types",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "runsCode"
+      ],
       "facts": {
         "changesProject": false,
-        "runsCode": false,
+        "runsCode": true,
         "changesEplan": false
       }
     },
     {
       "name": "eplan_app_launch",
+      "title": "EPLAN App Launch",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -186,12 +264,16 @@
     },
     {
       "name": "eplan_app_restart",
+      "title": "EPLAN App Restart",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -200,12 +282,16 @@
     },
     {
       "name": "eplan_app_shutdown",
+      "title": "EPLAN App Shutdown",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -214,12 +300,14 @@
     },
     {
       "name": "eplan_assert_isolation",
+      "title": "EPLAN Assert Isolation",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -228,12 +316,16 @@
     },
     {
       "name": "eplan_backup_masterdata",
+      "title": "EPLAN Backup Masterdata",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -242,12 +334,16 @@
     },
     {
       "name": "eplan_backup_project",
+      "title": "EPLAN Backup Project",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -257,12 +353,16 @@
     },
     {
       "name": "eplan_calculate_cabinet_weight",
+      "title": "EPLAN Calculate Cabinet Weight",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -272,12 +372,16 @@
     },
     {
       "name": "eplan_change_layer",
+      "title": "EPLAN Change Layer",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -287,12 +391,16 @@
     },
     {
       "name": "eplan_check_pages",
+      "title": "EPLAN Check Pages",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -302,12 +410,16 @@
     },
     {
       "name": "eplan_check_parts",
+      "title": "EPLAN Check Parts",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -316,12 +428,16 @@
     },
     {
       "name": "eplan_check_project",
+      "title": "EPLAN Check Project",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -331,12 +447,17 @@
     },
     {
       "name": "eplan_clean_workspace",
+      "title": "EPLAN Clean Workspace",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -345,12 +466,17 @@
     },
     {
       "name": "eplan_click_dialog_button",
+      "title": "EPLAN Click Dialog Button",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -359,12 +485,16 @@
     },
     {
       "name": "eplan_close_pages",
+      "title": "EPLAN Close Pages",
       "annotations": {
-        "readOnlyHint": true,
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -373,12 +503,16 @@
     },
     {
       "name": "eplan_close_project",
+      "title": "EPLAN Close Project",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -387,12 +521,17 @@
     },
     {
       "name": "eplan_compress_project",
+      "title": "EPLAN Compress Project",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "destructive"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -402,26 +541,36 @@
     },
     {
       "name": "eplan_connect",
+      "title": "EPLAN Connect",
       "annotations": {
-        "readOnlyHint": true,
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
-        "changesEplan": false
+        "changesEplan": true
       }
     },
     {
       "name": "eplan_convert_base_projects",
+      "title": "EPLAN Convert Base Projects",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "destructive"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -430,12 +579,16 @@
     },
     {
       "name": "eplan_correct_connections",
+      "title": "EPLAN Correct Connections",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -444,12 +597,16 @@
     },
     {
       "name": "eplan_create_copper_unfolds",
+      "title": "EPLAN Create Copper Unfolds",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -459,12 +616,16 @@
     },
     {
       "name": "eplan_create_drilling_views",
+      "title": "EPLAN Create Drilling Views",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -474,12 +635,16 @@
     },
     {
       "name": "eplan_create_graving_text",
+      "title": "EPLAN Create Graving Text",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -488,12 +653,16 @@
     },
     {
       "name": "eplan_create_installation_space",
+      "title": "EPLAN Create Installation Space",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -502,12 +671,16 @@
     },
     {
       "name": "eplan_create_labels",
+      "title": "EPLAN Create Labels",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -517,12 +690,16 @@
     },
     {
       "name": "eplan_create_model_views",
+      "title": "EPLAN Create Model Views",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -532,12 +709,16 @@
     },
     {
       "name": "eplan_dataportal_add_to_download_list",
+      "title": "EPLAN Data Portal Add To Download List",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -546,12 +727,16 @@
     },
     {
       "name": "eplan_dataportal_api_catalog",
+      "title": "EPLAN Data Portal API Catalog",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -560,12 +745,16 @@
     },
     {
       "name": "eplan_dataportal_api_download",
+      "title": "EPLAN Data Portal API Download",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
-        "idempotentHint": true,
+        "idempotentHint": false,
         "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -574,12 +763,16 @@
     },
     {
       "name": "eplan_dataportal_api_download_list",
+      "title": "EPLAN Data Portal API Download List",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -588,12 +781,16 @@
     },
     {
       "name": "eplan_dataportal_api_find_parts",
+      "title": "EPLAN Data Portal API Find Parts",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -602,12 +799,16 @@
     },
     {
       "name": "eplan_dataportal_api_get_part",
+      "title": "EPLAN Data Portal API Get Part",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -616,12 +817,16 @@
     },
     {
       "name": "eplan_dataportal_api_search_parts",
+      "title": "EPLAN Data Portal API Search Parts",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -630,12 +835,16 @@
     },
     {
       "name": "eplan_dataportal_search_count",
+      "title": "EPLAN Data Portal Search Count",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -644,12 +853,16 @@
     },
     {
       "name": "eplan_dc_export",
+      "title": "EPLAN DC Export",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -659,12 +872,16 @@
     },
     {
       "name": "eplan_dc_import",
+      "title": "EPLAN DC Import",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -674,12 +891,17 @@
     },
     {
       "name": "eplan_delete_device_list",
+      "title": "EPLAN Delete Device List",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "destructive"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -689,12 +911,17 @@
     },
     {
       "name": "eplan_delete_representation_type",
+      "title": "EPLAN Delete Representation Type",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "destructive"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -703,12 +930,14 @@
     },
     {
       "name": "eplan_dialog_history",
+      "title": "EPLAN Dialog History",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -717,26 +946,32 @@
     },
     {
       "name": "eplan_disconnect",
+      "title": "EPLAN Disconnect",
       "annotations": {
-        "readOnlyHint": true,
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
-        "changesEplan": false
+        "changesEplan": true
       }
     },
     {
       "name": "eplan_dwg_inspect",
+      "title": "EPLAN DWG Inspect",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -745,12 +980,16 @@
     },
     {
       "name": "eplan_edit_goto_device",
+      "title": "EPLAN Edit Goto Device",
       "annotations": {
-        "readOnlyHint": true,
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -760,12 +999,16 @@
     },
     {
       "name": "eplan_edit_open_layout_space",
+      "title": "EPLAN Edit Open Layout Space",
       "annotations": {
-        "readOnlyHint": true,
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -775,12 +1018,16 @@
     },
     {
       "name": "eplan_edit_open_page",
+      "title": "EPLAN Edit Open Page",
       "annotations": {
-        "readOnlyHint": true,
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -790,12 +1037,19 @@
     },
     {
       "name": "eplan_execute_custom_script",
+      "title": "EPLAN Execute Custom Script",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": true,
@@ -804,12 +1058,19 @@
     },
     {
       "name": "eplan_execute_raw_action",
+      "title": "EPLAN Execute Raw Action",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": true,
@@ -818,12 +1079,19 @@
     },
     {
       "name": "eplan_execute_script",
+      "title": "EPLAN Execute Script",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": true,
@@ -832,12 +1100,16 @@
     },
     {
       "name": "eplan_export_3d",
+      "title": "EPLAN Export 3D",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -847,12 +1119,16 @@
     },
     {
       "name": "eplan_export_connections",
+      "title": "EPLAN Export Connections",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -862,12 +1138,16 @@
     },
     {
       "name": "eplan_export_dc_article_data",
+      "title": "EPLAN Export DC Article Data",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -876,12 +1156,16 @@
     },
     {
       "name": "eplan_export_device_list",
+      "title": "EPLAN Export Device List",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -891,12 +1175,16 @@
     },
     {
       "name": "eplan_export_dwg_pages",
+      "title": "EPLAN Export DWG Pages",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -906,12 +1194,16 @@
     },
     {
       "name": "eplan_export_dwg_project",
+      "title": "EPLAN Export DWG Project",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -921,12 +1213,16 @@
     },
     {
       "name": "eplan_export_dxf_pages",
+      "title": "EPLAN Export DXF Pages",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -936,12 +1232,16 @@
     },
     {
       "name": "eplan_export_dxf_project",
+      "title": "EPLAN Export DXF Project",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -951,12 +1251,16 @@
     },
     {
       "name": "eplan_export_dxfdwg_pages_scheme",
+      "title": "EPLAN Export DXF/DWG Pages Scheme",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -966,12 +1270,16 @@
     },
     {
       "name": "eplan_export_dxfdwg_project_scheme",
+      "title": "EPLAN Export DXF/DWG Project Scheme",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -981,12 +1289,16 @@
     },
     {
       "name": "eplan_export_functions",
+      "title": "EPLAN Export Functions",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -996,12 +1308,16 @@
     },
     {
       "name": "eplan_export_graphical_layer_table",
+      "title": "EPLAN Export Graphical Layer Table",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1011,12 +1327,16 @@
     },
     {
       "name": "eplan_export_graphics_pages",
+      "title": "EPLAN Export Graphics Pages",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1026,12 +1346,16 @@
     },
     {
       "name": "eplan_export_graphics_project",
+      "title": "EPLAN Export Graphics Project",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1041,12 +1365,16 @@
     },
     {
       "name": "eplan_export_location_boxes",
+      "title": "EPLAN Export Location Boxes",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1056,12 +1384,16 @@
     },
     {
       "name": "eplan_export_missing_translations",
+      "title": "EPLAN Export Missing Translations",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1071,12 +1403,16 @@
     },
     {
       "name": "eplan_export_nc_data",
+      "title": "EPLAN Export NC Data",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1086,12 +1422,16 @@
     },
     {
       "name": "eplan_export_pages",
+      "title": "EPLAN Export Pages",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1101,12 +1441,16 @@
     },
     {
       "name": "eplan_export_parts_list",
+      "title": "EPLAN Export Parts List",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1116,12 +1460,16 @@
     },
     {
       "name": "eplan_export_pdf_pages",
+      "title": "EPLAN Export PDF Pages",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1131,12 +1479,16 @@
     },
     {
       "name": "eplan_export_pdf_project",
+      "title": "EPLAN Export PDF Project",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1146,12 +1498,16 @@
     },
     {
       "name": "eplan_export_pipeline_definitions",
+      "title": "EPLAN Export Pipeline Definitions",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1161,12 +1517,16 @@
     },
     {
       "name": "eplan_export_potential_definitions",
+      "title": "EPLAN Export Potential Definitions",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1176,12 +1536,16 @@
     },
     {
       "name": "eplan_export_production_data_ras_center",
+      "title": "EPLAN Export Production Data Ras Center",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1191,12 +1555,16 @@
     },
     {
       "name": "eplan_export_production_data_smart_mounting",
+      "title": "EPLAN Export Production Data Smart Mounting",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1206,12 +1574,16 @@
     },
     {
       "name": "eplan_export_production_wiring",
+      "title": "EPLAN Export Production Wiring",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1221,12 +1593,16 @@
     },
     {
       "name": "eplan_export_pxf_project",
+      "title": "EPLAN Export PXF Project",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1236,12 +1612,16 @@
     },
     {
       "name": "eplan_export_ribbon_bar",
+      "title": "EPLAN Export Ribbon Bar",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1250,12 +1630,16 @@
     },
     {
       "name": "eplan_export_segments_template",
+      "title": "EPLAN Export Segments Template",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1265,12 +1649,16 @@
     },
     {
       "name": "eplan_export_settings",
+      "title": "EPLAN Export Settings",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1280,12 +1668,16 @@
     },
     {
       "name": "eplan_export_subproject",
+      "title": "EPLAN Export Subproject",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1295,12 +1687,16 @@
     },
     {
       "name": "eplan_export_to_graphics",
+      "title": "EPLAN Export To Graphics",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1310,12 +1706,16 @@
     },
     {
       "name": "eplan_export_user_properties",
+      "title": "EPLAN Export User Properties",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1325,12 +1725,16 @@
     },
     {
       "name": "eplan_generate_cables",
+      "title": "EPLAN Generate Cables",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1340,12 +1744,16 @@
     },
     {
       "name": "eplan_generate_connections",
+      "title": "EPLAN Generate Connections",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1355,12 +1763,16 @@
     },
     {
       "name": "eplan_generate_macros",
+      "title": "EPLAN Generate Macros",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1370,12 +1782,14 @@
     },
     {
       "name": "eplan_get_current_project",
+      "title": "EPLAN Get Current Project",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1384,12 +1798,14 @@
     },
     {
       "name": "eplan_get_page_property",
+      "title": "EPLAN Get Page Property",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1398,12 +1814,14 @@
     },
     {
       "name": "eplan_get_project_property",
+      "title": "EPLAN Get Project Property",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1412,12 +1830,14 @@
     },
     {
       "name": "eplan_get_property",
+      "title": "EPLAN Get Property",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1426,12 +1846,14 @@
     },
     {
       "name": "eplan_get_selected_pages",
+      "title": "EPLAN Get Selected Pages",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1440,12 +1862,14 @@
     },
     {
       "name": "eplan_get_system_messages",
+      "title": "EPLAN Get System Messages",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1454,12 +1878,16 @@
     },
     {
       "name": "eplan_import_3d",
+      "title": "EPLAN Import 3D",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1469,12 +1897,16 @@
     },
     {
       "name": "eplan_import_dc_article_data",
+      "title": "EPLAN Import DC Article Data",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1483,12 +1915,16 @@
     },
     {
       "name": "eplan_import_device_list",
+      "title": "EPLAN Import Device List",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1498,12 +1934,16 @@
     },
     {
       "name": "eplan_import_dwg_page",
+      "title": "EPLAN Import DWG Page",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1513,12 +1953,16 @@
     },
     {
       "name": "eplan_import_dxf_page",
+      "title": "EPLAN Import DXF Page",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1528,12 +1972,16 @@
     },
     {
       "name": "eplan_import_dxfdwg_files",
+      "title": "EPLAN Import DXF/DWG Files",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1543,12 +1991,16 @@
     },
     {
       "name": "eplan_import_graphical_layer_table",
+      "title": "EPLAN Import Graphical Layer Table",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1558,12 +2010,16 @@
     },
     {
       "name": "eplan_import_parts_list",
+      "title": "EPLAN Import Parts List",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1573,12 +2029,16 @@
     },
     {
       "name": "eplan_import_pdf_comments",
+      "title": "EPLAN Import PDF Comments",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1588,12 +2048,16 @@
     },
     {
       "name": "eplan_import_preplanning_data",
+      "title": "EPLAN Import Preplanning Data",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1603,12 +2067,16 @@
     },
     {
       "name": "eplan_import_pxf_project",
+      "title": "EPLAN Import PXF Project",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1618,12 +2086,17 @@
     },
     {
       "name": "eplan_import_ribbon_bar",
+      "title": "EPLAN Import Ribbon Bar",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1632,12 +2105,16 @@
     },
     {
       "name": "eplan_import_segments_template",
+      "title": "EPLAN Import Segments Template",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1647,12 +2124,17 @@
     },
     {
       "name": "eplan_import_settings",
+      "title": "EPLAN Import Settings",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1662,12 +2144,16 @@
     },
     {
       "name": "eplan_import_subproject",
+      "title": "EPLAN Import Subproject",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1677,12 +2163,16 @@
     },
     {
       "name": "eplan_import_user_properties",
+      "title": "EPLAN Import User Properties",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1692,12 +2182,16 @@
     },
     {
       "name": "eplan_insert_3d_macro",
+      "title": "EPLAN Insert 3D Macro",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1706,12 +2200,16 @@
     },
     {
       "name": "eplan_insert_device",
+      "title": "EPLAN Insert Device",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1720,12 +2218,16 @@
     },
     {
       "name": "eplan_insert_model_view",
+      "title": "EPLAN Insert Model View",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1735,12 +2237,16 @@
     },
     {
       "name": "eplan_insert_symbol_reference",
+      "title": "EPLAN Insert Symbol Reference",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1749,12 +2255,14 @@
     },
     {
       "name": "eplan_list_addin_actions",
+      "title": "EPLAN List Addin Actions",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1763,12 +2271,14 @@
     },
     {
       "name": "eplan_list_dialogs",
+      "title": "EPLAN List Dialogs",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1777,12 +2287,14 @@
     },
     {
       "name": "eplan_list_enums",
+      "title": "EPLAN List Enums",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1791,12 +2303,14 @@
     },
     {
       "name": "eplan_list_extensions",
+      "title": "EPLAN List Extensions",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1805,12 +2319,14 @@
     },
     {
       "name": "eplan_list_layers",
+      "title": "EPLAN List Layers",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1819,12 +2335,14 @@
     },
     {
       "name": "eplan_list_report_templates",
+      "title": "EPLAN List Report Templates",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1833,12 +2351,14 @@
     },
     {
       "name": "eplan_list_schemes",
+      "title": "EPLAN List Schemes",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1847,12 +2367,16 @@
     },
     {
       "name": "eplan_live_assign_cable_connections",
+      "title": "EPLAN Live Assign Cable Connections",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1861,12 +2385,17 @@
     },
     {
       "name": "eplan_live_batch",
+      "title": "EPLAN Live Batch",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "destructive"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1875,12 +2404,14 @@
     },
     {
       "name": "eplan_live_cables",
+      "title": "EPLAN Live Cables",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1889,12 +2420,16 @@
     },
     {
       "name": "eplan_live_check_page",
+      "title": "EPLAN Live Check Page",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1904,12 +2439,16 @@
     },
     {
       "name": "eplan_live_connect_pins",
+      "title": "EPLAN Live Connect Pins",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1918,12 +2457,16 @@
     },
     {
       "name": "eplan_live_connect_pins_routed",
+      "title": "EPLAN Live Connect Pins Routed",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1932,12 +2475,17 @@
     },
     {
       "name": "eplan_live_copy_pages_to_structure",
+      "title": "EPLAN Live Copy Pages To Structure",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "destructive"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1946,12 +2494,16 @@
     },
     {
       "name": "eplan_live_create_page",
+      "title": "EPLAN Live Create Page",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1960,12 +2512,16 @@
     },
     {
       "name": "eplan_live_create_project",
+      "title": "EPLAN Live Create Project",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -1975,12 +2531,16 @@
     },
     {
       "name": "eplan_live_create_report",
+      "title": "EPLAN Live Create Report",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -1989,12 +2549,14 @@
     },
     {
       "name": "eplan_live_find_placements",
+      "title": "EPLAN Live Find Placements",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2003,12 +2565,16 @@
     },
     {
       "name": "eplan_live_insert_macro",
+      "title": "EPLAN Live Insert Macro",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2017,12 +2583,16 @@
     },
     {
       "name": "eplan_live_objects_edit",
+      "title": "EPLAN Live Objects Edit",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2032,12 +2602,14 @@
     },
     {
       "name": "eplan_live_objects_read",
+      "title": "EPLAN Live Objects Read",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2047,12 +2619,14 @@
     },
     {
       "name": "eplan_live_panel_captions",
+      "title": "EPLAN Live Panel Captions",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2061,12 +2635,16 @@
     },
     {
       "name": "eplan_live_place_cable_definition",
+      "title": "EPLAN Live Place Cable Definition",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2075,12 +2653,16 @@
     },
     {
       "name": "eplan_live_place_connected",
+      "title": "EPLAN Live Place Connected",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2089,12 +2671,16 @@
     },
     {
       "name": "eplan_live_place_connection_symbol",
+      "title": "EPLAN Live Place Connection Symbol",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2103,12 +2689,16 @@
     },
     {
       "name": "eplan_live_place_corner",
+      "title": "EPLAN Live Place Corner",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2117,12 +2707,16 @@
     },
     {
       "name": "eplan_live_place_device",
+      "title": "EPLAN Live Place Device",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2131,12 +2725,16 @@
     },
     {
       "name": "eplan_live_place_panel_item",
+      "title": "EPLAN Live Place Panel Item",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2145,12 +2743,16 @@
     },
     {
       "name": "eplan_live_place_plc_point",
+      "title": "EPLAN Live Place PLC Point",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2159,12 +2761,16 @@
     },
     {
       "name": "eplan_live_place_symbol",
+      "title": "EPLAN Live Place Symbol",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2173,12 +2779,16 @@
     },
     {
       "name": "eplan_live_place_terminal",
+      "title": "EPLAN Live Place Terminal",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2187,12 +2797,16 @@
     },
     {
       "name": "eplan_live_place_tnode",
+      "title": "EPLAN Live Place Tnode",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2201,12 +2815,14 @@
     },
     {
       "name": "eplan_live_plc_io_list",
+      "title": "EPLAN Live PLC Io List",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2215,12 +2831,14 @@
     },
     {
       "name": "eplan_live_project_templates",
+      "title": "EPLAN Live Project Templates",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2229,12 +2847,14 @@
     },
     {
       "name": "eplan_live_query_functions",
+      "title": "EPLAN Live Query Functions",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2243,12 +2863,14 @@
     },
     {
       "name": "eplan_live_query_pages",
+      "title": "EPLAN Live Query Pages",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2257,12 +2879,14 @@
     },
     {
       "name": "eplan_live_read_check_messages",
+      "title": "EPLAN Live Read Check Messages",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2271,12 +2895,14 @@
     },
     {
       "name": "eplan_live_read_connections",
+      "title": "EPLAN Live Read Connections",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2285,12 +2911,14 @@
     },
     {
       "name": "eplan_live_read_page",
+      "title": "EPLAN Live Read Page",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2299,12 +2927,14 @@
     },
     {
       "name": "eplan_live_read_terminal_jumpers",
+      "title": "EPLAN Live Read Terminal Jumpers",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2313,12 +2943,14 @@
     },
     {
       "name": "eplan_live_read_terminals",
+      "title": "EPLAN Live Read Terminals",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2327,12 +2959,17 @@
     },
     {
       "name": "eplan_live_remove_placement",
+      "title": "EPLAN Live Remove Placement",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "destructive"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2341,12 +2978,16 @@
     },
     {
       "name": "eplan_live_render_page",
+      "title": "EPLAN Live Render Page",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2356,12 +2997,14 @@
     },
     {
       "name": "eplan_live_report_types",
+      "title": "EPLAN Live Report Types",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2370,12 +3013,14 @@
     },
     {
       "name": "eplan_live_routing_catalog",
+      "title": "EPLAN Live Routing Catalog",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2384,12 +3029,16 @@
     },
     {
       "name": "eplan_live_scale_text",
+      "title": "EPLAN Live Scale Text",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2398,12 +3047,16 @@
     },
     {
       "name": "eplan_live_set_connection_designations",
+      "title": "EPLAN Live Set Connection Designations",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2412,12 +3065,16 @@
     },
     {
       "name": "eplan_live_set_device_tag",
+      "title": "EPLAN Live Set Device Tag",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2426,12 +3083,16 @@
     },
     {
       "name": "eplan_live_set_function_text",
+      "title": "EPLAN Live Set Function Text",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2440,12 +3101,16 @@
     },
     {
       "name": "eplan_live_set_layer",
+      "title": "EPLAN Live Set Layer",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2454,12 +3119,16 @@
     },
     {
       "name": "eplan_live_set_panel_captions",
+      "title": "EPLAN Live Set Panel Captions",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2468,12 +3137,16 @@
     },
     {
       "name": "eplan_live_set_target_project",
+      "title": "EPLAN Live Set Target Project",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2483,12 +3156,16 @@
     },
     {
       "name": "eplan_live_set_terminal_strip_definition",
+      "title": "EPLAN Live Set Terminal Strip Definition",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2497,12 +3174,14 @@
     },
     {
       "name": "eplan_live_symbol_catalog",
+      "title": "EPLAN Live Symbol Catalog",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2511,12 +3190,14 @@
     },
     {
       "name": "eplan_live_terminal_strips",
+      "title": "EPLAN Live Terminal Strips",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2525,12 +3206,16 @@
     },
     {
       "name": "eplan_live_update_placement",
+      "title": "EPLAN Live Update Placement",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2539,12 +3224,14 @@
     },
     {
       "name": "eplan_live_verify_page",
+      "title": "EPLAN Live Verify Page",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2553,12 +3240,19 @@
     },
     {
       "name": "eplan_load_api_module",
+      "title": "EPLAN Load API Module",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": true,
@@ -2567,12 +3261,19 @@
     },
     {
       "name": "eplan_load_api_module_net",
+      "title": "EPLAN Load API Module Net",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": true,
@@ -2581,26 +3282,38 @@
     },
     {
       "name": "eplan_lock_unlock_all_objects",
+      "title": "EPLAN Lock Unlock All Objects",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": true,
-        "runsCode": false,
+        "runsCode": true,
         "changesEplan": false
       }
     },
     {
       "name": "eplan_masterdata_operation",
+      "title": "EPLAN Masterdata Operation",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2609,12 +3322,16 @@
     },
     {
       "name": "eplan_navigate_to_eec",
+      "title": "EPLAN Navigate To EEC",
       "annotations": {
-        "readOnlyHint": true,
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2623,12 +3340,16 @@
     },
     {
       "name": "eplan_navigator_select",
+      "title": "EPLAN Navigator Select",
       "annotations": {
-        "readOnlyHint": true,
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2638,12 +3359,16 @@
     },
     {
       "name": "eplan_open_project",
+      "title": "EPLAN Open Project",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2653,12 +3378,16 @@
     },
     {
       "name": "eplan_open_workspace",
+      "title": "EPLAN Open Workspace",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
-        "idempotentHint": false,
+        "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2667,12 +3396,14 @@
     },
     {
       "name": "eplan_parts_db_count",
+      "title": "EPLAN Parts Db Count",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2681,12 +3412,16 @@
     },
     {
       "name": "eplan_parts_db_create",
+      "title": "EPLAN Parts Db Create",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2695,12 +3430,16 @@
     },
     {
       "name": "eplan_parts_db_export_edz",
+      "title": "EPLAN Parts Db Export EDZ",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2709,12 +3448,14 @@
     },
     {
       "name": "eplan_parts_db_get_part",
+      "title": "EPLAN Parts Db Get Part",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2723,12 +3464,14 @@
     },
     {
       "name": "eplan_parts_db_list_product_groups",
+      "title": "EPLAN Parts Db List Product Groups",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2737,12 +3480,14 @@
     },
     {
       "name": "eplan_parts_db_query",
+      "title": "EPLAN Parts Db Query",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2751,12 +3496,17 @@
     },
     {
       "name": "eplan_parts_db_update",
+      "title": "EPLAN Parts Db Update",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2765,12 +3515,16 @@
     },
     {
       "name": "eplan_partsmanagement_export",
+      "title": "EPLAN Parts Management Export",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2779,12 +3533,16 @@
     },
     {
       "name": "eplan_partsmanagement_export_all",
+      "title": "EPLAN Parts Management Export All",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2793,12 +3551,16 @@
     },
     {
       "name": "eplan_partsmanagement_export_by_properties",
+      "title": "EPLAN Parts Management Export By Properties",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2807,12 +3569,16 @@
     },
     {
       "name": "eplan_partsmanagement_import",
+      "title": "EPLAN Parts Management Import",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2821,12 +3587,14 @@
     },
     {
       "name": "eplan_pathmap_get_common_paths",
+      "title": "EPLAN Pathmap Get Common Paths",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2835,12 +3603,14 @@
     },
     {
       "name": "eplan_pathmap_substitute",
+      "title": "EPLAN Pathmap Substitute",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2849,12 +3619,14 @@
     },
     {
       "name": "eplan_pdf_inspect",
+      "title": "EPLAN PDF Inspect",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2863,12 +3635,14 @@
     },
     {
       "name": "eplan_ping",
+      "title": "EPLAN Ping",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2877,12 +3651,16 @@
     },
     {
       "name": "eplan_plc_export",
+      "title": "EPLAN PLC Export",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2892,12 +3670,16 @@
     },
     {
       "name": "eplan_plc_import",
+      "title": "EPLAN PLC Import",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2907,12 +3689,16 @@
     },
     {
       "name": "eplan_prepare_macros",
+      "title": "EPLAN Prepare Macros",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -2922,12 +3708,16 @@
     },
     {
       "name": "eplan_preview_page",
+      "title": "EPLAN Preview Page",
       "annotations": {
-        "readOnlyHint": true,
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2937,12 +3727,16 @@
     },
     {
       "name": "eplan_print_pages",
+      "title": "EPLAN Print Pages",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
-        "idempotentHint": true,
+        "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2952,12 +3746,16 @@
     },
     {
       "name": "eplan_print_project",
+      "title": "EPLAN Print Project",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
-        "idempotentHint": true,
+        "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2967,12 +3765,16 @@
     },
     {
       "name": "eplan_profile_forget",
+      "title": "EPLAN Profile Forget",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2981,12 +3783,14 @@
     },
     {
       "name": "eplan_profile_get",
+      "title": "EPLAN Profile Get",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -2995,12 +3799,16 @@
     },
     {
       "name": "eplan_profile_learn",
+      "title": "EPLAN Profile Learn",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3009,12 +3817,14 @@
     },
     {
       "name": "eplan_profile_list",
+      "title": "EPLAN Profile List",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3023,12 +3833,14 @@
     },
     {
       "name": "eplan_profile_suggest",
+      "title": "EPLAN Profile Suggest",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3037,12 +3849,17 @@
     },
     {
       "name": "eplan_project_management",
+      "title": "EPLAN Project Management",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "destructive"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3052,12 +3869,16 @@
     },
     {
       "name": "eplan_redraw_ged",
+      "title": "EPLAN Redraw GED",
       "annotations": {
-        "readOnlyHint": true,
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3066,12 +3887,19 @@
     },
     {
       "name": "eplan_register_addon",
+      "title": "EPLAN Register Addon",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": true,
@@ -3080,12 +3908,19 @@
     },
     {
       "name": "eplan_register_custom_property_editor",
+      "title": "EPLAN Register Custom Property Editor",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": true,
@@ -3094,12 +3929,19 @@
     },
     {
       "name": "eplan_register_script",
+      "title": "EPLAN Register Script",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": true,
@@ -3108,12 +3950,17 @@
     },
     {
       "name": "eplan_remove_language",
+      "title": "EPLAN Remove Language",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "destructive"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3123,12 +3970,16 @@
     },
     {
       "name": "eplan_remove_unnecessary_ndps",
+      "title": "EPLAN Remove Unnecessary Ndps",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3137,12 +3988,18 @@
     },
     {
       "name": "eplan_remove_unused_user_properties",
+      "title": "EPLAN Remove Unused User Properties",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "changesEplan",
+        "destructive"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3151,12 +4008,16 @@
     },
     {
       "name": "eplan_renumber_cables",
+      "title": "EPLAN Renumber Cables",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3166,12 +4027,16 @@
     },
     {
       "name": "eplan_renumber_connections",
+      "title": "EPLAN Renumber Connections",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3181,12 +4046,16 @@
     },
     {
       "name": "eplan_renumber_devices",
+      "title": "EPLAN Renumber Devices",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3196,12 +4065,16 @@
     },
     {
       "name": "eplan_renumber_pages",
+      "title": "EPLAN Renumber Pages",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3211,12 +4084,16 @@
     },
     {
       "name": "eplan_renumber_terminals",
+      "title": "EPLAN Renumber Terminals",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3226,12 +4103,17 @@
     },
     {
       "name": "eplan_restore_masterdata",
+      "title": "EPLAN Restore Masterdata",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3240,12 +4122,16 @@
     },
     {
       "name": "eplan_restore_project",
+      "title": "EPLAN Restore Project",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3255,12 +4141,14 @@
     },
     {
       "name": "eplan_ribbon_catalog",
+      "title": "EPLAN Ribbon Catalog",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3269,12 +4157,19 @@
     },
     {
       "name": "eplan_run_project_action",
+      "title": "EPLAN Run Project Action",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": true,
@@ -3284,12 +4179,16 @@
     },
     {
       "name": "eplan_save_workspace",
+      "title": "EPLAN Save Workspace",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3298,12 +4197,16 @@
     },
     {
       "name": "eplan_scratch_project_create",
+      "title": "EPLAN Scratch Project Create",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3312,12 +4215,16 @@
     },
     {
       "name": "eplan_scratch_project_discard",
+      "title": "EPLAN Scratch Project Discard",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3327,12 +4234,14 @@
     },
     {
       "name": "eplan_scratch_project_list",
+      "title": "EPLAN Scratch Project List",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3341,12 +4250,17 @@
     },
     {
       "name": "eplan_scratch_symbols_create",
+      "title": "EPLAN Scratch Symbols Create",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3355,12 +4269,17 @@
     },
     {
       "name": "eplan_scratch_symbols_purge",
+      "title": "EPLAN Scratch Symbols Purge",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3369,12 +4288,17 @@
     },
     {
       "name": "eplan_scratch_symbols_restore",
+      "title": "EPLAN Scratch Symbols Restore",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3383,12 +4307,14 @@
     },
     {
       "name": "eplan_scratch_symbols_status",
+      "title": "EPLAN Scratch Symbols Status",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3397,12 +4323,16 @@
     },
     {
       "name": "eplan_script_cancel",
+      "title": "EPLAN Script Cancel",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3411,26 +4341,35 @@
     },
     {
       "name": "eplan_script_hello",
+      "title": "EPLAN Script Hello",
       "annotations": {
-        "readOnlyHint": true,
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "runsCode"
+      ],
       "facts": {
         "changesProject": false,
-        "runsCode": false,
+        "runsCode": true,
         "changesEplan": false
       }
     },
     {
       "name": "eplan_script_host_install",
+      "title": "EPLAN Script Host Install",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3439,12 +4378,14 @@
     },
     {
       "name": "eplan_script_list",
+      "title": "EPLAN Script List",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3453,12 +4394,16 @@
     },
     {
       "name": "eplan_script_offline_stop",
+      "title": "EPLAN Script Offline Stop",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3467,12 +4412,19 @@
     },
     {
       "name": "eplan_script_run",
+      "title": "EPLAN Script Run",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": true,
@@ -3482,12 +4434,14 @@
     },
     {
       "name": "eplan_script_status",
+      "title": "EPLAN Script Status",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3496,12 +4450,14 @@
     },
     {
       "name": "eplan_search_all_properties",
+      "title": "EPLAN Search All Properties",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3511,12 +4467,14 @@
     },
     {
       "name": "eplan_search_devices",
+      "title": "EPLAN Search Devices",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3526,12 +4484,14 @@
     },
     {
       "name": "eplan_search_page_data",
+      "title": "EPLAN Search Page Data",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3541,12 +4501,14 @@
     },
     {
       "name": "eplan_search_project_data",
+      "title": "EPLAN Search Project Data",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3556,12 +4518,14 @@
     },
     {
       "name": "eplan_search_text",
+      "title": "EPLAN Search Text",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3571,12 +4535,16 @@
     },
     {
       "name": "eplan_select_device",
+      "title": "EPLAN Select Device",
       "annotations": {
-        "readOnlyHint": true,
+        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3586,12 +4554,16 @@
     },
     {
       "name": "eplan_select_part",
+      "title": "EPLAN Select Part",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3600,26 +4572,34 @@
     },
     {
       "name": "eplan_servers",
-      "annotations": {
-        "readOnlyHint": true,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false
-      },
-      "facts": {
-        "changesProject": false,
-        "runsCode": false,
-        "changesEplan": false
-      }
-    },
-    {
-      "name": "eplan_set_page_property",
+      "title": "EPLAN Servers",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan"
+      ],
+      "facts": {
+        "changesProject": false,
+        "runsCode": false,
+        "changesEplan": true
+      }
+    },
+    {
+      "name": "eplan_set_page_property",
+      "title": "EPLAN Set Page Property",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3628,12 +4608,16 @@
     },
     {
       "name": "eplan_set_parts_data_source",
+      "title": "EPLAN Set Parts Data Source",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3642,12 +4626,16 @@
     },
     {
       "name": "eplan_set_project_language",
+      "title": "EPLAN Set Project Language",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3657,12 +4645,16 @@
     },
     {
       "name": "eplan_set_project_property",
+      "title": "EPLAN Set Project Property",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3671,12 +4663,16 @@
     },
     {
       "name": "eplan_set_project_setting",
+      "title": "EPLAN Set Project Setting",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3686,12 +4682,16 @@
     },
     {
       "name": "eplan_set_property",
+      "title": "EPLAN Set Property",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3700,12 +4700,16 @@
     },
     {
       "name": "eplan_set_setting",
+      "title": "EPLAN Set Setting",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3714,12 +4718,14 @@
     },
     {
       "name": "eplan_settings_get_bool",
+      "title": "EPLAN Settings Get Bool",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3728,12 +4734,14 @@
     },
     {
       "name": "eplan_settings_get_double",
+      "title": "EPLAN Settings Get Double",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3742,12 +4750,14 @@
     },
     {
       "name": "eplan_settings_get_int",
+      "title": "EPLAN Settings Get Int",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3756,12 +4766,14 @@
     },
     {
       "name": "eplan_settings_get_string",
+      "title": "EPLAN Settings Get String",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3770,12 +4782,14 @@
     },
     {
       "name": "eplan_settings_list_children",
+      "title": "EPLAN Settings List Children",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3784,12 +4798,16 @@
     },
     {
       "name": "eplan_settings_set_bool",
+      "title": "EPLAN Settings Set Bool",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3798,12 +4816,16 @@
     },
     {
       "name": "eplan_settings_set_double",
+      "title": "EPLAN Settings Set Double",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3812,12 +4834,16 @@
     },
     {
       "name": "eplan_settings_set_int",
+      "title": "EPLAN Settings Set Int",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3826,12 +4852,16 @@
     },
     {
       "name": "eplan_settings_set_string",
+      "title": "EPLAN Settings Set String",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesEplan"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3840,12 +4870,16 @@
     },
     {
       "name": "eplan_start_ged_interaction",
+      "title": "EPLAN Start GED Interaction",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3854,12 +4888,14 @@
     },
     {
       "name": "eplan_status",
+      "title": "EPLAN Status",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3868,12 +4904,17 @@
     },
     {
       "name": "eplan_switch_project_type",
+      "title": "EPLAN Switch Project Type",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "destructive"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3883,12 +4924,16 @@
     },
     {
       "name": "eplan_synchronize_project",
+      "title": "EPLAN Synchronize Project",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3898,26 +4943,35 @@
     },
     {
       "name": "eplan_test",
+      "title": "EPLAN Test",
       "annotations": {
-        "readOnlyHint": true,
-        "destructiveHint": false,
-        "idempotentHint": true,
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "runsCode",
+        "destructive"
+      ],
       "facts": {
         "changesProject": false,
-        "runsCode": false,
+        "runsCode": true,
         "changesEplan": false
       }
     },
     {
       "name": "eplan_topology_operation",
+      "title": "EPLAN Topology Operation",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3927,12 +4981,16 @@
     },
     {
       "name": "eplan_translate_project",
+      "title": "EPLAN Translate Project",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3942,12 +5000,19 @@
     },
     {
       "name": "eplan_ui_dismiss_watch_start",
+      "title": "EPLAN UI Dismiss Watch Start",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "changesEplan",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3956,12 +5021,16 @@
     },
     {
       "name": "eplan_ui_dismiss_watch_stop",
+      "title": "EPLAN UI Dismiss Watch Stop",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesState"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": false,
@@ -3970,12 +5039,19 @@
     },
     {
       "name": "eplan_ui_drive",
+      "title": "EPLAN UI Drive",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "changesEplan",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3984,12 +5060,16 @@
     },
     {
       "name": "eplan_unite_net_definition_points",
+      "title": "EPLAN Unite Net Definition Points",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -3998,12 +5078,19 @@
     },
     {
       "name": "eplan_unregister_addon",
+      "title": "EPLAN Unregister Addon",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": true,
@@ -4012,12 +5099,19 @@
     },
     {
       "name": "eplan_unregister_script",
+      "title": "EPLAN Unregister Script",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
+      "requiredAcknowledgements": [
+        "changesEplan",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
       "facts": {
         "changesProject": false,
         "runsCode": true,
@@ -4026,12 +5120,16 @@
     },
     {
       "name": "eplan_update_detail_engineering",
+      "title": "EPLAN Update Detail Engineering",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -4041,12 +5139,16 @@
     },
     {
       "name": "eplan_update_macros",
+      "title": "EPLAN Update Macros",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -4056,12 +5158,16 @@
     },
     {
       "name": "eplan_update_model_view_pages",
+      "title": "EPLAN Update Model View Pages",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -4071,12 +5177,16 @@
     },
     {
       "name": "eplan_update_reports",
+      "title": "EPLAN Update Reports",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -4086,12 +5196,16 @@
     },
     {
       "name": "eplan_update_segments_filling",
+      "title": "EPLAN Update Segments Filling",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -4101,12 +5215,17 @@
     },
     {
       "name": "eplan_upgrade_projects",
+      "title": "EPLAN Upgrade Projects",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "destructive"
+      ],
       "facts": {
         "changesProject": true,
         "runsCode": false,
@@ -4116,26 +5235,32 @@
     },
     {
       "name": "eplan_verify_actions",
+      "title": "EPLAN Verify Actions",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [
+        "runsCode"
+      ],
       "facts": {
         "changesProject": false,
-        "runsCode": false,
+        "runsCode": true,
         "changesEplan": false
       }
     },
     {
       "name": "eplan_versions",
+      "title": "EPLAN Versions",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "requiredAcknowledgements": [],
       "facts": {
         "changesProject": false,
         "runsCode": false,

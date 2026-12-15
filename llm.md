@@ -39,7 +39,13 @@ Use one of these whenever you are unsure of an exact action name or parameter �
 
 ## 2. The local `eplan` action server
 
-It exposes **288 tools** (full tool-by-tool reference: [covaga.dev/docs/tools](https://covaga.dev/docs/tools/project-and-workspace-management/)):
+It exposes **288 tools** with all six opt-in tools enabled (**282 by default**;
+full tool-by-tool reference: [covaga.dev/docs/tools](https://covaga.dev/docs/tools/project-and-workspace-management/)):
+
+Protocol: MCP 2026-07-28 via Python SDK 2.x (`MCPServer`), with legacy
+`initialize` compatibility. Every tool has a title, annotations, strengthened
+input schema and shared output schema. A failure is an MCP `isError` result
+with `structuredContent`; the JSON text still carries `success`/`error`.
 
 - **7 script-host tools** (`eplan_script_hello`, `eplan_script_run`,
   `eplan_script_status`, `eplan_script_cancel`, `eplan_script_list`,
@@ -83,7 +89,8 @@ It exposes **288 tools** (full tool-by-tool reference: [covaga.dev/docs/tools](h
 - **8 connection/utility tools**: `eplan_versions`, `eplan_servers`,
   `eplan_connect`, `eplan_status`, `eplan_ping`, `eplan_test`,
   `eplan_disconnect`, `eplan_list_extensions`.
-- **265 EPLAN action tools** → `eplan_<action>` (e.g. `eplan_open_project`).
+- **276 EPLAN action/script/catalog tools** with opt-ins (270 by default) →
+  `eplan_<action>` (e.g. `eplan_open_project`).
   Includes 2 Data Portal tools that use EPLAN's own Data Portal sign-in:
   `eplan_dataportal_search_count` (read-only) and
   `eplan_dataportal_add_to_download_list`, which only *queues* parts - the
@@ -587,9 +594,8 @@ exports to new files, parts DB queries) are safe to run as needed.
 ### Tool annotations
 
 You don't have to guess which is which: every tool states it. Each carries the
-four standard MCP annotations, always set explicitly (`readOnlyHint`,
-`destructiveHint`, `idempotentHint`, `openWorldHint`; the last is always false,
-since nothing talks to anything but the local EPLAN), and EPLAN facts in its
+title and four standard MCP annotations, always set explicitly (`readOnlyHint`,
+`destructiveHint`, `idempotentHint`, `openWorldHint`), and EPLAN facts in its
 `_meta` under the key `canary-ecad/eplan`:
 
 | Fact | Meaning |
@@ -599,14 +605,22 @@ since nothing talks to anything but the local EPLAN), and EPLAN facts in its
 | `changesEplan` | Changes EPLAN itself: settings, parts database, master data, ribbon, workspace, add-ins |
 | `projectArgument` | Present when the tool has an argument naming the project (`project_name`, `project_path` or `project`) |
 
-A tool with `readOnlyHint: true` changes nothing. Treat `destructiveHint`,
+A tool with `readOnlyHint: true` changes no project/EPLAN state, but may still
+run read-only code or reach an external service (`runsCode` / `openWorldHint`).
+GUI/selection changes are not read-only, and exports/backups that can overwrite
+files are destructive. Arbitrary action/script/add-in catch-alls are open-world.
+Treat `destructiveHint`,
 `runsCode` or `changesEplan` as "confirm every time". The facts are written by
 hand in `mcp_server/tool_annotations.py` (`TOOL_FLAGS`, one line per tool);
 `python/tools.json` is the published copy, attached to each
 release (`vX.Y.Z` tags) together with the tools added, removed or re-annotated
 since the previous one. Extension modules may give their tools facts with a
-`TOOL_FLAGS = {"function_name": "flags"}` dict; without it they carry no
-annotations, which means "may change anything".
+`TOOL_FLAGS = {"function_name": "flags"}` dict; without it they get conservative
+annotations (may change project/EPLAN, run code, be destructive and open-world).
+
+In discovery mode, search/describe expose annotations, facts and
+`required_acknowledgements`; `eplan_tools_call` requires those tokens in
+`acknowledge_risks` before dispatch.
 
 These are facts, not policy: a client decides from them when to
 ask, and may ask more often than they suggest.

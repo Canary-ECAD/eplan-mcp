@@ -64,19 +64,19 @@ claude mcp list   # "eplan"이 표시되어야 함
 
 #### 서버가 제공하는 도구
 
-기본 `full` 모드에서 서버는 **199개의 도구**를 제공합니다.
+기본 `full` 모드에서 서버는 **282개의 도구**를 제공합니다.
 
 | 그룹 | 개수 | 다루는 내용 |
 |---|---|---|
 | 연결 / 유틸리티 | 8 | 연결, 버전 선택, 상태, 확장 목록 |
-| 타입이 지정된 EPLAN 작업(`eplan_*`) | 183 | 문서화되었거나 검증된 작업마다 하나의 도구. 각각 QuietMode의 C# 스크립트 안에서 조용히 실행되므로 어떤 EPLAN 대화 상자도 무인 실행을 막을 수 없습니다 |
-| 작업 카탈로그(`eplan_action_catalog` / `_describe` / `_run` / `_ribbon_catalog`) | 4 | GUI 버튼으로만 존재하는 약 1,050개의 작업에 추가로 접근합니다. 공식 문서가 아니라 설치본의 `MFTools.xml`에서 추출했습니다 |
+| 타입이 지정된 EPLAN 작업(`eplan_*`) | 266 | 문서화되었거나 검증된 작업마다 하나의 도구. 각각 QuietMode의 C# 스크립트 안에서 조용히 실행되므로 어떤 EPLAN 대화 상자도 무인 실행을 막을 수 없습니다 |
+| 작업 카탈로그(`eplan_action_catalog` / `_describe` / `_run` / `_ribbon_catalog`) | 4 | GUI 버튼으로만 존재하는 약 1,150개의 작업에 추가로 접근합니다. 공식 문서가 아니라 설치본의 `MFTools.xml`에서 추출했습니다 |
 | Asset Administration Shell(`aas_*`) | 4 | AAS/AASX 디지털 트윈 내보내기 및 가져오기 |
 
-약 1,050개의 카탈로그 작업에는 의도적으로 각각의 래퍼 도구를 만들지 *않았습니다*. 그렇게 하면
+약 1,150개의 카탈로그 작업에는 의도적으로 각각의 래퍼 도구를 만들지 *않았습니다*. 그렇게 하면
 도구 수가 세 배로 늘고 다른 모든 도구의 선택 정확도가 떨어집니다.
 
-183개의 타입 지정 도구 가운데 네 개는 라이브 DataModel 도구입니다.
+266개의 타입 지정 도구 가운데 네 개는 라이브 DataModel 도구입니다.
 `eplan_live_query_functions`, `eplan_live_query_pages`, `eplan_live_set_function_text`,
 `eplan_live_set_connection_designations`는 런타임 리플렉션으로 열린 프로젝트의 객체 모델을
 읽고 편집하여, 정적 `using` 지시문에 대한 스크립트 엔진의 제한을 우회합니다.
@@ -103,13 +103,13 @@ claude mcp list   # "eplan"이 표시되어야 함
 
 #### Discovery 모드
 
-`EPLAN_MCP_MODE=discovery`는 199개 대신 13개의 도구만 제공하여, 토큰을 많이 쓰는 도구 목록을
+`EPLAN_MCP_MODE=discovery`는 282개 대신 16개의 도구만 제공하여, 토큰을 많이 쓰는 도구 목록을
 작업당 한 번의 추가 검색 왕복과 맞바꿉니다. 요청마다 모든 도구의 전체 스키마를 보내는 MCP
 클라이언트에서는 그만한 가치가 있습니다.
 
 **Claude Code에서는 사용하지 마세요.** Claude Code는 이미 도구 스키마를 지연 로드합니다(먼저
-이름 목록을 보내고 스키마는 필요할 때 가져옵니다). 따라서 `full` 모드의 199개 도구도 `discovery`의
-13개와 비용이 거의 같고, 검색 → 설명 → 호출 단계를 더 얹으면 왕복만 한 번 늘어납니다. 장단점과
+이름 목록을 보내고 스키마는 필요할 때 가져옵니다). 따라서 `full` 모드의 282개 도구도 `discovery`의
+16개와 비용이 거의 같고, 검색 → 설명 → 호출 단계를 더 얹으면 왕복만 한 번 늘어납니다. 장단점과
 측정값은
 [`python/mcp_server/README.md`](python/mcp_server/README.md#discovery-mode-eplan_mcp_mode)에
 있습니다.

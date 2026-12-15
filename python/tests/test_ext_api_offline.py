@@ -2,7 +2,7 @@
 import json
 import os
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
 from mcp_server import server
 from eplan_mcp import ext
@@ -19,7 +19,7 @@ def test_compatible_ranges():
 
 def _load(tmp_path, body):
     (tmp_path / "pack.py").write_text(body, encoding="utf-8")
-    app, reg = FastMCP("t"), ToolRegistry()
+    app, reg = MCPServer("t"), ToolRegistry()
     loaded = server.load_extensions(str(tmp_path), app=app, registry=reg, mode="full")
     return loaded, app
 

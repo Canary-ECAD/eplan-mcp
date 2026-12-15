@@ -65,19 +65,19 @@ Schnittstellen → Fernzugriff** ein.
 
 #### Was der Server bereitstellt
 
-Im Standardmodus `full` veröffentlicht der Server **199 Tools**:
+Im Standardmodus `full` veröffentlicht der Server **282 Tools**:
 
 | Gruppe | Anzahl | Was sie abdeckt |
 |---|---|---|
 | Verbindung / Hilfsfunktionen | 8 | Verbinden, Versionswahl, Status, Erweiterungen auflisten |
-| Typisierte EPLAN-Aktionen (`eplan_*`) | 183 | Ein Tool pro dokumentierter oder verifizierter Aktion; jede läuft still in einem C#-Skript im QuietMode, sodass kein EPLAN-Dialog einen unbeaufsichtigten Lauf blockieren kann |
-| Aktionskatalog (`eplan_action_catalog` / `_describe` / `_run` / `_ribbon_catalog`) | 4 | Erreicht weitere ~1.050 Aktionen, die nur als GUI-Schaltflächen existieren – gewonnen aus der `MFTools.xml` der Installation, nicht aus der offiziellen Doku |
+| Typisierte EPLAN-Aktionen (`eplan_*`) | 266 | Ein Tool pro dokumentierter oder verifizierter Aktion; jede läuft still in einem C#-Skript im QuietMode, sodass kein EPLAN-Dialog einen unbeaufsichtigten Lauf blockieren kann |
+| Aktionskatalog (`eplan_action_catalog` / `_describe` / `_run` / `_ribbon_catalog`) | 4 | Erreicht weitere ~1.150 Aktionen, die nur als GUI-Schaltflächen existieren – gewonnen aus der `MFTools.xml` der Installation, nicht aus der offiziellen Doku |
 | Asset Administration Shell (`aas_*`) | 4 | Export und Import digitaler Zwillinge im AAS/AASX-Format |
 
-Die ~1.050 Katalogaktionen bekommen bewusst *kein* eigenes Wrapper-Tool: Das hätte die Zahl
+Die ~1.150 Katalogaktionen bekommen bewusst *kein* eigenes Wrapper-Tool: Das hätte die Zahl
 der Tools verdreifacht und die Tool-Auswahl für alles andere verschlechtert.
 
-Unter den 183 typisierten Tools sind vier Live-DataModel-Tools –
+Unter den 266 typisierten Tools sind vier Live-DataModel-Tools –
 `eplan_live_query_functions`, `eplan_live_query_pages`, `eplan_live_set_function_text`
 und `eplan_live_set_connection_designations` –, die das Objektmodell des geöffneten Projekts
 per Laufzeit-Reflection lesen und bearbeiten und so die Einschränkung der Skript-Engine bei
@@ -108,13 +108,13 @@ Tools.
 
 #### Discovery-Modus
 
-`EPLAN_MCP_MODE=discovery` veröffentlicht 13 statt 199 Tools und tauscht damit eine
+`EPLAN_MCP_MODE=discovery` veröffentlicht 16 statt 282 Tools und tauscht damit eine
 tokenintensive Tool-Liste gegen einen zusätzlichen Suchschritt pro Aufgabe. Das lohnt sich bei
 MCP-Clients, die bei jeder Anfrage das vollständige Schema aller Tools mitschicken.
 
 **In Claude Code nicht verwenden.** Claude Code lädt Tool-Schemas bereits selbst verzögert –
-zuerst eine Namensliste, das Schema erst bei Bedarf –, daher kostet die `full`-Liste mit 199
-Tools dort ungefähr so wenig wie die 13 von `discovery`, und die zusätzliche Umleitung Suchen →
+zuerst eine Namensliste, das Schema erst bei Bedarf –, daher kostet die `full`-Liste mit 282
+Tools dort ungefähr so wenig wie die 16 von `discovery`, und die zusätzliche Umleitung Suchen →
 Beschreiben → Aufrufen bringt nur einen weiteren Roundtrip. Abwägung und Messungen stehen in
 [`python/mcp_server/README.md`](python/mcp_server/README.md#discovery-mode-eplan_mcp_mode).
 
