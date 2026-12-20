@@ -304,6 +304,9 @@ class ToolRegistry:
         if include_schema:
             info["inputSchema"] = self._input_schema(tool_name, func)
             info["outputSchema"] = json.loads(json.dumps(OUTPUT_SCHEMA))
+            from code_mode import FORBIDDEN_TOOLS, render_code_mode_call
+            if tool_name not in FORBIDDEN_TOOLS:
+                info["code_mode_call"] = render_code_mode_call(tool_name, info["parameters"])
         return info
 
     def _input_schema(self, tool_name, func):
@@ -446,10 +449,10 @@ class ToolRegistry:
                 "did_you_mean": self._near(name),
             }
 
-        if resolved in {"eplan_" + n for n in META_TOOL_NAMES}:
+        if resolved in {"eplan_" + n for n in META_TOOL_NAMES} or resolved == "eplan_run_code":
             return {"success": False,
-                    "error": "Discovery meta-tools cannot be invoked through "
-                             "eplan_tools_call; call %s directly." % resolved}
+                    "error": "%s cannot be invoked through "
+                             "eplan_tools_call; call %s directly." % (resolved, resolved)}
 
         entry = self._entries[resolved]
         required_acks = risk_acknowledgements(entry.get("annotations"), entry.get("meta"))

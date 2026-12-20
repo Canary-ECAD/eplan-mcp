@@ -57,7 +57,7 @@ def test_sdk_is_2x_and_server_metadata_is_explicit(discovery):
 def test_tools_list_has_titles_annotations_and_output_schema(discovery):
     app, _, _ = discovery
     tools = asyncio.run(app.list_tools())
-    assert len(tools) == 16
+    assert len(tools) == 17
     for tool in tools:
         assert tool.title, tool.name
         assert tool.annotations is not None, tool.name

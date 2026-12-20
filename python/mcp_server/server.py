@@ -38,6 +38,7 @@ sys.path.insert(0, os.path.join(SCRIPT_DIR, "api"))
 import api.actions as eplan_actions
 from api.actions import _project_cache
 from tool_registry import ToolRegistry, make_meta_tools, META_TOOL_NAMES
+from code_mode import make_run_code_tool
 from tool_annotations import TOOL_FLAGS, annotate, title_for_tool
 from tool_contract import (
     OUTPUT_SCHEMA,
@@ -77,6 +78,7 @@ DISCOVERY_CORE_TOOLS = frozenset({
     "eplan_action_describe",
     "eplan_action_run",
     "eplan_ribbon_catalog",
+    "eplan_run_code",
 })
 
 DISCOVERY_META_TOOLS = tuple("eplan_" + n for n in META_TOOL_NAMES)
@@ -605,6 +607,8 @@ Drives a running EPLAN Electric P8. Start with eplan_status (connection, version
 - A long run returns a run_id: follow it with eplan_script_status. Large results are resources
   (eplan-script://runs/<run_id>/data), named in the reply.
 - A hang usually means a dialog: eplan_list_dialogs. Check-run messages: eplan_live_read_check_messages.
+- Multi-step loops, bulk edits or read-then-branch workflows: prefer eplan_run_code (sandboxed Python calling
+  eplan.<tool>(...), dry_run=True to preview planned calls, acknowledge_risks for mutations).
 In discovery mode the rest is reached through eplan_tools_search / _describe / _call."""
 
 
@@ -678,6 +682,15 @@ def build_app(mode="full", app=None, registry=None, http_config=None):
     import script_tools
     script_tools.register(app, registry, mode, register_actions)
     script_tools.register_resources(app)
+
+    # Code mode (eplan_run_code): published in both full and discovery modes, bound to
+    # this build's registry so every call obeys OPT_IN_TOOLS and risk acknowledgements.
+    run_code_fn = make_run_code_tool(registry)
+    run_code_ns = types.SimpleNamespace(run_code=run_code_fn)
+    run_code_meta = _tool_metadata("eplan_run_code", run_code_fn)
+    registry.add("eplan_run_code", run_code_ns, "run_code", prefix="eplan_", published=True,
+                 annotations=run_code_meta[0], meta=run_code_meta[1], title=run_code_meta[2])
+    _publish(app, "eplan_run_code", run_code_fn, source=run_code_fn, metadata=run_code_meta)
 
     if mode == "discovery":
         # The three meta-tools are the only way to reach everything above, so

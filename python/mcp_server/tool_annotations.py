@@ -500,5 +500,7 @@ TOOL_FLAGS = {
     "eplan_tools_search":                          "read",
     "eplan_tools_describe":                        "read",
     "eplan_tools_call":                            "project code eplan destructive network",
+    # Sandboxed code mode: calls registered tools with per-call risk checks.
+    "eplan_run_code":                              "project code eplan destructive network",
 }
 # fmt: on
