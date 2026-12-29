@@ -90,7 +90,7 @@ def test_open_world_tools_are_the_network_and_arbitrary_code_tools(tools):
     # script registration that can execute code able to reach outside EPLAN.
     names = {t.name for t in tools}
     if "eplan_tools_call" in names:
-        expected = ["eplan_action_run", "eplan_connect", "eplan_tools_call"]
+        expected = ["eplan_action_run", "eplan_connect", "eplan_run_code", "eplan_tools_call"]
     else:
         expected = sorted([
             "eplan_action_run", "eplan_addin_build", "eplan_addin_deploy",
@@ -104,7 +104,7 @@ def test_open_world_tools_are_the_network_and_arbitrary_code_tools(tools):
             "eplan_lock_unlock_all_objects",
             "eplan_load_api_module_net", "eplan_register_addon",
             "eplan_register_custom_property_editor", "eplan_register_script",
-            "eplan_run_project_action", "eplan_script_host_install",
+            "eplan_run_code", "eplan_run_project_action", "eplan_script_host_install",
             "eplan_script_run", "eplan_ui_dismiss_watch_start", "eplan_ui_drive",
             "eplan_unregister_addon", "eplan_unregister_script",
         ])

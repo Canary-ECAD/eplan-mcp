@@ -4156,6 +4156,28 @@
       }
     },
     {
+      "name": "eplan_run_code",
+      "title": "EPLAN Run Code",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "requiredAcknowledgements": [
+        "changesProject",
+        "changesEplan",
+        "runsCode",
+        "destructive",
+        "openWorld"
+      ],
+      "facts": {
+        "changesProject": true,
+        "runsCode": true,
+        "changesEplan": true
+      }
+    },
+    {
       "name": "eplan_run_project_action",
       "title": "EPLAN Run Project Action",
       "annotations": {

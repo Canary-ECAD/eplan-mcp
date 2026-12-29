@@ -39,7 +39,7 @@ Use one of these whenever you are unsure of an exact action name or parameter â€
 
 ## 2. The local `eplan` action server
 
-It exposes **288 tools** with all six opt-in tools enabled (**282 by default**;
+It exposes **289 tools** with all six opt-in tools enabled (**282 by default**;
 full tool-by-tool reference: [covaga.dev/docs/tools](https://covaga.dev/docs/tools/project-and-workspace-management/)):
 
 Protocol: MCP 2026-07-28 via Python SDK 2.x (`MCPServer`), with legacy
